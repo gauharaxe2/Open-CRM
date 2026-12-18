@@ -28,4 +28,5 @@ The login page also has one-click buttons for those three views. Set `DISABLE_DE
 
 - `OPENAI_API_KEY` is optional. Follow-up drafts fall back to built-in English, Urdu, and Roman Urdu copy.
 - Set `SESSION_SECRET` before a public launch. See `.env.example`.
+- A developer platform admin is created on startup when `DEVELOPER_ADMIN_EMAIL` and `DEVELOPER_ADMIN_PASSWORD` are set. Keep that password in `.env`. Do not commit it.
 - Delete `data/store.json` and run `npm run seed` to restore the demo data.
