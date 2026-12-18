@@ -37,8 +37,9 @@ export default function SignupPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
-      <Link href="/" className="text-sm font-semibold text-[#0f172a]">
-        Open-CRM
+      <Link href="/" className="inline-block text-[#0f172a]">
+        <span className="block text-sm font-semibold leading-tight">Open-CRM</span>
+        <span className="block text-xs text-[#5c6b7a]">by Axe&apos;s Era Enterprises</span>
       </Link>
       <h1 className="mt-4 text-3xl font-semibold text-[#0f172a]">Create a workspace</h1>
       <p className="mt-2 text-sm text-[#5c6b7a]">
