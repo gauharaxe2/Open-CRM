@@ -9,7 +9,7 @@ export async function api<T>(url: string, init?: RequestInit): Promise<T> {
     headers.set("Content-Type", "application/json");
   }
   const response = await fetch(url, { ...init, headers });
-  if (response.status === 401 && typeof window !== "undefined") {
+  if (response.status === 401 && typeof window !== "undefined" && !url.startsWith("/api/auth/login")) {
     go("/login");
   }
   const text = await response.text();
