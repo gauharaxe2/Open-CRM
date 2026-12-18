@@ -21,12 +21,6 @@ import {
   type Role,
 } from "./types";
 
-const DEMO = {
-  multan: "owner@multanprime.pk",
-  apex: "owner@apexdigital.io",
-  admin: "admin@opencrm.app",
-} as const;
-
 function cookieOptions(req: NextRequest) {
   const forwarded = req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
   const secure = forwarded ? forwarded === "https" : new URL(req.url).protocol === "https:";
@@ -123,7 +117,7 @@ async function route(req: NextRequest, slug: string[]) {
   const method = req.method;
   const path = slug.join("/");
     if (method === "POST" && path === "auth/login") return login(req);
-    if (method === "POST" && path === "auth/demo") return demo(req);
+    if (path === "auth/demo") return json(req, { error: "Not found" }, 404);
     if (method === "POST" && path === "auth/signup") return signup(req);
     if (method === "POST" && path === "auth/logout") return json(req, { ok: true }, 200, { clear: true });
     if (method === "GET" && path === "auth/me") return me(req);
@@ -195,16 +189,6 @@ async function login(req: NextRequest) {
   const auth = await store.authenticate(email, password);
   if (!auth) throw new HttpError(401, "Email or password is not correct");
   return issue(req, auth.user.id, auth.workspaceId, auth.user.isSuperAdmin, safeNext(body.next));
-}
-
-async function demo(req: NextRequest) {
-  if (process.env.DISABLE_DEMO_LOGIN === "true") throw new HttpError(403, "Demo sign-in is turned off");
-  const body = await readBody(req);
-  const key = body.workspace;
-  if (key !== "multan" && key !== "apex" && key !== "admin") throw new HttpError(400, "Unknown demo");
-  const auth = await store.authenticate(DEMO[key], key === "admin" ? "Admin123!" : "Demo123!");
-  if (!auth) throw new HttpError(500, "Demo account is missing. Run npm run seed.");
-  return issue(req, auth.user.id, auth.workspaceId, auth.user.isSuperAdmin);
 }
 
 async function signup(req: NextRequest) {
