@@ -1,4 +1,5 @@
 import { mkdir, readFile, rename, writeFile } from "fs/promises";
+import { tmpdir } from "os";
 import path from "path";
 import { logActivity } from "./activity";
 import { parseCsv, toCsv } from "./csv";
@@ -40,9 +41,29 @@ import type {
  * these functions instead of reading the file themselves.
  */
 
-const FILE = path.join(process.cwd(), "data", "store.json");
+const LOCAL_FILE = path.join(process.cwd(), "data", "store.json");
 
 let cached: Database | null = null;
+let storeFile: string | null = null;
+
+function isReadOnlyFs(error: unknown) {
+  const code = (error as NodeJS.ErrnoException).code;
+  return code === "ENOENT" || code === "EACCES" || code === "EPERM" || code === "EROFS" || code === "ENOTDIR";
+}
+
+async function resolveStoreFile() {
+  if (storeFile) return storeFile;
+  try {
+    await mkdir(path.dirname(LOCAL_FILE), { recursive: true });
+    storeFile = LOCAL_FILE;
+  } catch (error) {
+    if (!isReadOnlyFs(error)) throw error;
+    storeFile = path.join(tmpdir(), "opencrm", "store.json");
+    await mkdir(path.dirname(storeFile), { recursive: true });
+  }
+  return storeFile;
+}
+
 let queue: Promise<void> = Promise.resolve();
 
 function blank(): Database {
@@ -86,17 +107,18 @@ function normalize(input: Partial<Database>): Database {
 }
 
 async function persist(db: Database) {
-  await mkdir(path.dirname(FILE), { recursive: true });
-  const tmp = `${FILE}.tmp`;
+  const file = await resolveStoreFile();
+  const tmp = `${file}.tmp`;
   await writeFile(tmp, JSON.stringify(db, null, 2));
-  await rename(tmp, FILE);
+  await rename(tmp, file);
 }
 
 async function load() {
   if (cached) return cached;
+  const file = await resolveStoreFile();
   let db = blank();
   try {
-    const raw = await readFile(FILE, "utf8");
+    const raw = await readFile(file, "utf8");
     db = normalize(JSON.parse(raw) as Partial<Database>);
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
@@ -106,7 +128,13 @@ async function load() {
   await ensureDemo(db);
   await ensureDeveloperAdmin(db);
   cached = db;
-  if (JSON.stringify(db) !== before) await persist(db);
+  if (JSON.stringify(db) !== before) {
+    try {
+      await persist(db);
+    } catch (error) {
+      if (!isReadOnlyFs(error)) throw error;
+    }
+  }
   return db;
 }
 
