@@ -1,0 +1,109 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { go } from "@/lib/client";
+import { SessionProvider } from "./session";
+import type { ClientSession } from "@/lib/types";
+
+const NAV = [
+  { href: "/dashboard", label: "Dashboard" },
+  { href: "/contacts", label: "Contacts" },
+  { href: "/pipeline", label: "Pipeline" },
+  { href: "/tasks", label: "Tasks" },
+  { href: "/whatsapp", label: "WhatsApp" },
+  { href: "/team", label: "Team" },
+  { href: "/settings", label: "Settings" },
+];
+
+function active(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+export function Shell({ session, children }: { session: ClientSession; children: React.ReactNode }) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const workspace = session.workspace;
+
+  async function logout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    go("/login");
+  }
+
+  const nav = (
+    <div className="flex h-full flex-col">
+      <div className="border-b border-white/10 px-4 py-5">
+        <Link href="/dashboard" onClick={() => setOpen(false)} className="flex items-center gap-3">
+          <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#d4af37] text-sm font-bold text-[#0f172a]">Ox</span>
+          <span>
+            <span className="block text-sm font-semibold text-white">Open-CRM</span>
+            <span className="block text-[11px] text-[#d4af37]">{"Axe's Era"}</span>
+          </span>
+        </Link>
+        {workspace ? (
+          <div className="mt-4 rounded-xl bg-white/5 px-3 py-2">
+            <p className="truncate text-sm font-medium text-white">{workspace.name}</p>
+            <p className="text-xs text-slate-300">
+              {workspace.industryLabel} · {workspace.currency}
+            </p>
+          </div>
+        ) : null}
+      </div>
+      <nav className="flex-1 space-y-1 px-3 py-4">
+        {NAV.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            onClick={() => setOpen(false)}
+            className={`block rounded-xl px-3 py-2.5 text-sm font-medium ${
+              active(pathname, item.href) ? "bg-white/10 text-white shadow-[inset_3px_0_0_#d4af37]" : "text-slate-300 hover:bg-white/5 hover:text-white"
+            }`}
+          >
+            {item.label}
+          </Link>
+        ))}
+        {session.user.isSuperAdmin ? (
+          <Link href="/admin" onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-medium text-[#d4af37] hover:bg-white/5">
+            Platform admin
+          </Link>
+        ) : null}
+      </nav>
+      <div className="border-t border-white/10 p-4">
+        <p className="truncate text-sm font-medium text-white">{session.user.name}</p>
+        <p className="truncate text-xs text-slate-400">{session.role}</p>
+        <button className="mt-3 text-sm text-slate-300 hover:text-white" onClick={() => void logout()}>
+          Sign out
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <SessionProvider value={session}>
+      <div className="min-h-screen bg-[#f4f1ea] text-[#142033] md:grid md:grid-cols-[248px_1fr]">
+        <aside className="hidden bg-[#0f172a] md:block">{nav}</aside>
+        {open ? (
+          <div className="fixed inset-0 z-40 md:hidden">
+            <button className="absolute inset-0 bg-black/50" aria-label="Close menu" onClick={() => setOpen(false)} />
+            <aside className="relative h-full w-[248px] bg-[#0f172a]">{nav}</aside>
+          </div>
+        ) : null}
+        <div className="min-w-0">
+          <header className="flex items-center justify-between border-b border-[#e6dfd2] bg-white/80 px-4 py-3 md:hidden">
+            <button className="rounded-lg border border-[#e4dccb] px-3 py-1.5 text-sm" onClick={() => setOpen(true)}>
+              Menu
+            </button>
+            <p className="truncate text-sm font-semibold">{workspace?.name}</p>
+          </header>
+          {workspace?.planStatus === "SUSPENDED" ? (
+            <div className="border-b border-[#fecdd3] bg-[#fff1f2] px-4 py-2 text-sm text-[#9f1239]">
+              This workspace is suspended. Records stay visible, and changes are paused until a platform admin sets the status back to active.
+            </div>
+          ) : null}
+          <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">{children}</main>
+        </div>
+      </div>
+    </SessionProvider>
+  );
+}

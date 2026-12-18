@@ -1,0 +1,249 @@
+"use client";
+
+import { useState } from "react";
+import { useSession } from "@/components/session";
+import { useLoad } from "@/components/use-load";
+import { Button, ErrorNote, Field, Loading, Modal, PageHeader, Select, TextInput } from "@/components/ui";
+import { api } from "@/lib/client";
+import { money } from "@/lib/format";
+import { can } from "@/lib/permissions";
+import type { Currency } from "@/lib/types";
+
+type Stage = { id: string; name: string; color: string; kind: string };
+type Deal = {
+  id: string;
+  title: string;
+  amount: number;
+  stageId: string;
+  contactId: string;
+  contactName: string;
+  assigneeId: string | null;
+  assigneeName: string;
+};
+type Payload = {
+  stages: Stage[];
+  deals: Deal[];
+  contacts: { id: string; name: string }[];
+  members: { userId: string; name: string }[];
+  currency: Currency;
+};
+
+export default function PipelinePage() {
+  const { role } = useSession();
+  const { data, error, loading, reload, setData } = useLoad<Payload>("/api/deals");
+  const [dragging, setDragging] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<Deal | null>(null);
+  const [notice, setNotice] = useState("");
+
+  async function move(id: string, stageId: string) {
+    if (!data) return;
+    const previous = data.deals;
+    setData({ ...data, deals: data.deals.map((deal) => (deal.id === id ? { ...deal, stageId } : deal)) });
+    try {
+      await api(`/api/deals/${id}`, { method: "PATCH", body: JSON.stringify({ stageId }) });
+    } catch (err) {
+      setData({ ...data, deals: previous });
+      setNotice(err instanceof Error ? err.message : "Could not move the deal");
+    }
+  }
+
+  if (loading) return <Loading label="Loading pipeline" />;
+  if (error || !data) return <ErrorNote message={error || "Could not load"} />;
+
+  return (
+    <div>
+      <PageHeader
+        eyebrow="Board"
+        title="Pipeline"
+        description="Drag a card, or use the stage menu on each deal. Totals use this workspace currency."
+        actions={<Button onClick={() => setOpen(true)}>New deal</Button>}
+      />
+      <ErrorNote message={notice} />
+      <div className="flex gap-3 overflow-x-auto pb-4">
+        {data.stages.map((stage) => {
+          const cards = data.deals.filter((deal) => deal.stageId === stage.id);
+          const total = cards.reduce((sum, deal) => sum + deal.amount, 0);
+          return (
+            <section
+              key={stage.id}
+              className="w-[280px] shrink-0 rounded-2xl border border-[#e6dfd2] bg-[#faf7f2]"
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={(event) => {
+                event.preventDefault();
+                const id = event.dataTransfer.getData("text/plain") || dragging;
+                if (id) void move(id, stage.id);
+                setDragging(null);
+              }}
+            >
+              <header className="border-b border-[#e6dfd2] px-3 py-3" style={{ borderTop: `3px solid ${stage.color}` }}>
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-semibold">{stage.name}</h2>
+                  <span className="text-xs text-[#5c6b7a]">{cards.length}</span>
+                </div>
+                <p className="mt-1 text-sm font-semibold tabular-nums text-[#0f172a]">{money(total, data.currency)}</p>
+              </header>
+              <div className="space-y-2 p-2">
+                {cards.map((deal) => (
+                  <article key={deal.id} className="rounded-xl border border-[#e6dfd2] bg-white p-3 shadow-sm">
+                    <div
+                      draggable
+                      onDragStart={(event) => {
+                        event.dataTransfer.setData("text/plain", deal.id);
+                        event.dataTransfer.effectAllowed = "move";
+                        setDragging(deal.id);
+                      }}
+                      className="cursor-grab"
+                    >
+                      <h3 className="text-sm font-semibold">{deal.title}</h3>
+                      <p className="text-xs text-[#5c6b7a]">{deal.contactName}</p>
+                      <p className="mt-1 text-sm tabular-nums">{money(deal.amount, data.currency)}</p>
+                      <p className="text-xs text-[#5c6b7a]">{deal.assigneeName || "Unassigned"}</p>
+                    </div>
+                    <label className="mt-2 block text-xs text-[#5c6b7a]">
+                      Move to
+                      <select
+                        className="mt-1 w-full rounded-lg border border-[#e4dccb] bg-white px-2 py-1.5 text-sm"
+                        aria-label={`Move ${deal.title} to another stage`}
+                        value={deal.stageId}
+                        onChange={(event) => void move(deal.id, event.target.value)}
+                      >
+                        {data.stages.map((option) => (
+                          <option key={option.id} value={option.id}>
+                            {option.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <button className="mt-2 text-xs font-semibold text-[#9a7b22]" onClick={() => setEditing(deal)}>
+                      Edit
+                    </button>
+                  </article>
+                ))}
+                {cards.length === 0 ? <p className="px-1 py-4 text-center text-xs text-[#5c6b7a]">No deals</p> : null}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+      <DealModal
+        open={open || Boolean(editing)}
+        title={editing ? "Edit deal" : "New deal"}
+        deal={editing}
+        data={data}
+        canDelete={can(role, "delete")}
+        onClose={() => {
+          setOpen(false);
+          setEditing(null);
+        }}
+        onSaved={() => {
+          setOpen(false);
+          setEditing(null);
+          void reload();
+        }}
+      />
+    </div>
+  );
+}
+
+function DealModal({
+  open,
+  title,
+  deal,
+  data,
+  canDelete,
+  onClose,
+  onSaved,
+}: {
+  open: boolean;
+  title: string;
+  deal: Deal | null;
+  data: Payload;
+  canDelete: boolean;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+
+  async function save(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const payload = {
+      title: form.get("title"),
+      contactId: form.get("contactId"),
+      stageId: form.get("stageId"),
+      amount: form.get("amount"),
+      assigneeId: form.get("assigneeId") || null,
+    };
+    setPending(true);
+    setError("");
+    try {
+      if (deal) await api(`/api/deals/${deal.id}`, { method: "PATCH", body: JSON.stringify(payload) });
+      else await api("/api/deals", { method: "POST", body: JSON.stringify(payload) });
+      onSaved();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function remove() {
+    if (!deal) return;
+    await api(`/api/deals/${deal.id}`, { method: "DELETE" });
+    onSaved();
+  }
+
+  return (
+    <Modal open={open} title={title} onClose={onClose}>
+      <form key={deal?.id || "new"} className="space-y-3" onSubmit={(event) => void save(event)}>
+        <Field label="Title">
+          <TextInput name="title" defaultValue={deal?.title || ""} required />
+        </Field>
+        <Field label="Contact">
+          <Select name="contactId" defaultValue={deal?.contactId || data.contacts[0]?.id || ""} required>
+            {data.contacts.map((contact) => (
+              <option key={contact.id} value={contact.id}>
+                {contact.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Stage">
+          <Select name="stageId" defaultValue={deal?.stageId || data.stages[0]?.id}>
+            {data.stages.map((stage) => (
+              <option key={stage.id} value={stage.id}>
+                {stage.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label={`Amount (${data.currency})`}>
+          <TextInput name="amount" type="number" min="0" step="1" defaultValue={deal?.amount ?? 0} required />
+        </Field>
+        <Field label="Assignee">
+          <Select name="assigneeId" defaultValue={deal?.assigneeId || ""}>
+            <option value="">Unassigned</option>
+            {data.members.map((member) => (
+              <option key={member.userId} value={member.userId}>
+                {member.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <ErrorNote message={error} />
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={pending}>
+            {pending ? "Saving…" : "Save deal"}
+          </Button>
+          {deal && canDelete ? (
+            <Button variant="danger" onClick={() => void remove()}>
+              Delete
+            </Button>
+          ) : null}
+        </div>
+      </form>
+    </Modal>
+  );
+}

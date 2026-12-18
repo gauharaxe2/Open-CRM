@@ -1,0 +1,589 @@
+import { NextRequest, NextResponse } from "next/server";
+import { draftMessage } from "./draft";
+import { HttpError, isHttpError } from "./errors";
+import { isTimezone, wallTimeToIso } from "./format";
+import { COOKIE_NAME, createToken, verifyToken } from "./session-token";
+import * as store from "./store";
+import { INDUSTRY_ORDER } from "./templates";
+import {
+  CONTACT_STATUSES,
+  CURRENCIES,
+  FIELD_TYPES,
+  LANGUAGES,
+  PLAN_STATUSES,
+  PLAN_TIERS,
+  PRIORITIES,
+  STAGE_KINDS,
+  TASK_STATUSES,
+  TONES,
+  isOneOf,
+  type IndustryTemplate,
+  type Role,
+} from "./types";
+
+const DEMO = {
+  multan: "owner@multanprime.pk",
+  apex: "owner@apexdigital.io",
+  admin: "admin@opencrm.app",
+} as const;
+
+function cookieOptions(req: NextRequest) {
+  const forwarded = req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  const secure = forwarded ? forwarded === "https" : new URL(req.url).protocol === "https:";
+  return { httpOnly: true, sameSite: "lax" as const, secure, path: "/", maxAge: 60 * 60 * 24 * 14 };
+}
+
+function json(req: NextRequest, data: unknown, status = 200, cookie?: { token: string } | { clear: true }) {
+  const res = NextResponse.json(data, { status });
+  if (cookie && "token" in cookie) res.cookies.set(COOKIE_NAME, cookie.token, cookieOptions(req));
+  if (cookie && "clear" in cookie) res.cookies.set(COOKIE_NAME, "", { ...cookieOptions(req), maxAge: 0 });
+  return res;
+}
+
+async function readBody(req: NextRequest) {
+  try {
+    const value = await req.json();
+    if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+    return value as Record<string, unknown>;
+  } catch {
+    return {};
+  }
+}
+
+function text(value: unknown, max: number) {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
+function emailOf(value: unknown) {
+  return text(value, 160).toLowerCase();
+}
+
+function validEmail(email: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function tagsOf(value: unknown) {
+  const raw = Array.isArray(value) ? value.join(",") : typeof value === "string" ? value : "";
+  return [...new Set(raw.split(",").map((tag) => tag.trim()).filter(Boolean).map((tag) => tag.slice(0, 32)))].slice(0, 12);
+}
+
+function amountOf(value: unknown) {
+  const n = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : NaN;
+  if (!Number.isFinite(n) || n < 0 || n > 1_000_000_000_000) throw new HttpError(400, "Enter a valid amount");
+  return Math.round(n * 100) / 100;
+}
+
+function safeNext(value: unknown) {
+  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//") || value.startsWith("/admin")) return null;
+  return value;
+}
+
+async function requireUser(req: NextRequest) {
+  const session = await verifyToken(req.cookies.get(COOKIE_NAME)?.value);
+  if (!session) throw new HttpError(401, "Sign in required");
+  const ctx = await store.readSessionContext(session.uid, session.wid);
+  if (!ctx) throw new HttpError(401, "Sign in required");
+  return { session, ...ctx };
+}
+
+async function requireWorkspace(req: NextRequest) {
+  const ctx = await requireUser(req);
+  if (!ctx.workspace || !ctx.membership) throw new HttpError(403, "This account is not in a workspace");
+  return { ...ctx, workspace: ctx.workspace, membership: ctx.membership };
+}
+
+function filters(req: NextRequest) {
+  const url = new URL(req.url);
+  return {
+    q: url.searchParams.get("q") || "",
+    status: url.searchParams.get("status") || "",
+    source: url.searchParams.get("source") || "",
+    tag: url.searchParams.get("tag") || "",
+    assigneeId: url.searchParams.get("assigneeId") || "",
+  };
+}
+
+async function issue(req: NextRequest, userId: string, workspaceId: string | null, sa: boolean, next?: string | null) {
+  const token = await createToken({ uid: userId, wid: workspaceId, sa });
+  const redirect = sa && !workspaceId ? "/admin" : next || "/dashboard";
+  return json(req, { ok: true, redirect }, 200, { token });
+}
+
+export async function dispatch(req: NextRequest, slug: string[]) {
+  try {
+    return await route(req, slug);
+  } catch (error) {
+    if (isHttpError(error)) return json(req, { error: error.message }, error.status);
+    console.error(error);
+    return json(req, { error: "Something went wrong" }, 500);
+  }
+}
+
+async function route(req: NextRequest, slug: string[]) {
+  const method = req.method;
+  const path = slug.join("/");
+    if (method === "POST" && path === "auth/login") return login(req);
+    if (method === "POST" && path === "auth/demo") return demo(req);
+    if (method === "POST" && path === "auth/signup") return signup(req);
+    if (method === "POST" && path === "auth/logout") return json(req, { ok: true }, 200, { clear: true });
+    if (method === "GET" && path === "auth/me") return me(req);
+    if (method === "GET" && path === "invites/" + (slug[1] || "") && slug.length === 2) return invitePreview(slug[1]);
+    if (method === "POST" && slug[0] === "invites" && slug[2] === "accept") return inviteAccept(req, slug[1]);
+
+    if (slug[0] === "admin") return admin(req, method, slug);
+
+    const ctx = await requireWorkspace(req);
+    const role = ctx.membership.role;
+    const workspaceId = ctx.workspace.id;
+
+    if (method === "GET" && path === "dashboard") return json(req, await store.dashboard(workspaceId));
+    if (method === "GET" && path === "workspace") return json(req, await store.getWorkspace(workspaceId));
+    if (method === "PATCH" && path === "workspace") return patchWorkspace(req, workspaceId, role);
+
+    if (method === "GET" && path === "contacts") return json(req, await store.queryContacts(workspaceId, filters(req)));
+    if (method === "POST" && path === "contacts") return createContact(req, workspaceId, role);
+    if (method === "GET" && path === "contacts/export") return exportContacts(req, workspaceId);
+    if (method === "GET" && path === "contacts/sample") {
+      const csv = await store.sampleCsv(workspaceId);
+      return new NextResponse(csv, { headers: { "Content-Type": "text/csv; charset=utf-8" } });
+    }
+    if (method === "POST" && path === "contacts/import") return importContacts(req, workspaceId, role);
+    if (slug[0] === "contacts" && slug.length === 2) return contactById(req, method, workspaceId, role, slug[1]);
+
+    if (method === "GET" && path === "deals") return json(req, await store.pipeline(workspaceId));
+    if (method === "POST" && path === "deals") return createDeal(req, workspaceId, role);
+    if (slug[0] === "deals" && slug.length === 2) return dealById(req, method, workspaceId, role, slug[1]);
+
+    if (method === "GET" && path === "tasks") return json(req, await store.listTasks(workspaceId));
+    if (method === "POST" && path === "tasks") return createTask(req, workspaceId, role);
+    if (slug[0] === "tasks" && slug.length === 2) return taskById(req, method, workspaceId, role, slug[1]);
+
+    if (method === "POST" && path === "notes") return createNote(req, workspaceId, role, ctx.user.id);
+    if (method === "DELETE" && slug[0] === "notes" && slug.length === 2) {
+      return json(req, await store.deleteNote(workspaceId, role, ctx.user.id, slug[1]));
+    }
+
+    if (method === "GET" && path === "templates") return json(req, await store.listTemplates(workspaceId));
+    if (method === "POST" && path === "templates") return createTemplate(req, workspaceId, role);
+    if (slug[0] === "templates" && slug.length === 2) return templateById(req, method, workspaceId, role, slug[1]);
+
+    if (method === "POST" && path === "draft") return draft(req, workspaceId, ctx.user.name);
+
+    if (method === "GET" && path === "team") return json(req, await store.listTeam(workspaceId));
+    if (method === "POST" && path === "team") return addMember(req, workspaceId, role);
+    if (slug[0] === "team" && slug.length === 2 && method === "PATCH") return patchMember(req, workspaceId, role, slug[1]);
+    if (slug[0] === "team" && slug.length === 2 && method === "DELETE") {
+      return json(req, await store.removeMember(workspaceId, role, slug[1]));
+    }
+    if (method === "POST" && path === "invites") return createInvite(req, workspaceId, role);
+
+    if (method === "POST" && path === "stages") return mutateStage(req, workspaceId, role);
+    if (method === "POST" && path === "stages/reorder") return reorder(req, workspaceId, role, "stages");
+    if (slug[0] === "stages" && slug.length === 2) return stageById(req, method, workspaceId, role, slug[1]);
+
+    if (method === "POST" && path === "fields") return mutateField(req, workspaceId, role);
+    if (method === "POST" && path === "fields/reorder") return reorder(req, workspaceId, role, "fields");
+    if (slug[0] === "fields" && slug.length === 2) return fieldById(req, method, workspaceId, role, slug[1]);
+
+  return json(req, { error: "Not found" }, 404);
+}
+
+async function login(req: NextRequest) {
+  const body = await readBody(req);
+  const email = emailOf(body.email);
+  const password = typeof body.password === "string" ? body.password : "";
+  const auth = await store.authenticate(email, password);
+  if (!auth) throw new HttpError(401, "Email or password is not correct");
+  return issue(req, auth.user.id, auth.workspaceId, auth.user.isSuperAdmin, safeNext(body.next));
+}
+
+async function demo(req: NextRequest) {
+  if (process.env.DISABLE_DEMO_LOGIN === "true") throw new HttpError(403, "Demo sign-in is turned off");
+  const body = await readBody(req);
+  const key = body.workspace;
+  if (key !== "multan" && key !== "apex" && key !== "admin") throw new HttpError(400, "Unknown demo");
+  const auth = await store.authenticate(DEMO[key], key === "admin" ? "Admin123!" : "Demo123!");
+  if (!auth) throw new HttpError(500, "Demo account is missing. Run npm run seed.");
+  return issue(req, auth.user.id, auth.workspaceId, auth.user.isSuperAdmin);
+}
+
+async function signup(req: NextRequest) {
+  const body = await readBody(req);
+  const name = text(body.name, 80);
+  const email = emailOf(body.email);
+  const password = typeof body.password === "string" ? body.password : "";
+  const workspaceName = text(body.workspaceName, 80);
+  const industry = body.industry;
+  const currency = body.currency;
+  const timezone = text(body.timezone, 80) || "Asia/Karachi";
+  if (name.length < 2) throw new HttpError(400, "Enter your name");
+  if (!validEmail(email)) throw new HttpError(400, "Enter a valid email");
+  if (password.length < 8) throw new HttpError(400, "Use a password of at least 8 characters");
+  if (workspaceName.length < 2) throw new HttpError(400, "Enter a workspace name");
+  if (!INDUSTRY_ORDER.includes(industry as IndustryTemplate)) throw new HttpError(400, "Choose an industry template");
+  if (!isOneOf(CURRENCIES, currency)) throw new HttpError(400, "Choose a currency");
+  if (!isTimezone(timezone)) throw new HttpError(400, "Choose a valid timezone");
+  const created = await store.signup({
+    name,
+    email,
+    password,
+    workspaceName,
+    industry: industry as IndustryTemplate,
+    currency,
+    timezone,
+  });
+  return issue(req, created.user.id, created.workspaceId, false);
+}
+
+async function me(req: NextRequest) {
+  const ctx = await requireUser(req);
+  return json(req, {
+    user: { id: ctx.user.id, name: ctx.user.name, email: ctx.user.email, isSuperAdmin: ctx.user.isSuperAdmin },
+    workspaceId: ctx.workspace?.id ?? null,
+    role: ctx.membership?.role ?? null,
+  });
+}
+
+async function patchWorkspace(req: NextRequest, workspaceId: string, role: Role) {
+  const body = await readBody(req);
+  const name = text(body.name, 80);
+  const currency = body.currency;
+  const timezone = text(body.timezone, 80);
+  if (name && name.length < 2) throw new HttpError(400, "Workspace name is too short");
+  if (currency !== undefined && !isOneOf(CURRENCIES, currency)) throw new HttpError(400, "Choose a currency");
+  if (timezone && !isTimezone(timezone)) throw new HttpError(400, "Choose a valid timezone");
+  const workspace = await store.updateWorkspace(workspaceId, role, {
+    name: name || undefined,
+    currency: isOneOf(CURRENCIES, currency) ? currency : undefined,
+    timezone: timezone || undefined,
+  });
+  return json(req, { workspace });
+}
+
+async function createContact(req: NextRequest, workspaceId: string, role: Role) {
+  const body = await readBody(req);
+  const name = text(body.name, 120);
+  if (name.length < 2) throw new HttpError(400, "Enter the contact name");
+  const email = emailOf(body.email);
+  if (email && !validEmail(email)) throw new HttpError(400, "Enter a valid email");
+  const status = isOneOf(CONTACT_STATUSES, body.status) ? body.status : "LEAD";
+  const contact = await store.createContact(workspaceId, role, {
+    name,
+    email,
+    phone: text(body.phone, 40),
+    company: text(body.company, 160),
+    status,
+    source: text(body.source, 80),
+    tags: tagsOf(body.tags),
+    assigneeId: typeof body.assigneeId === "string" && body.assigneeId ? body.assigneeId : null,
+    custom: body.custom,
+  });
+  return json(req, { contact }, 201);
+}
+
+async function contactById(req: NextRequest, method: string, workspaceId: string, role: Role, id: string) {
+  if (method === "GET") return json(req, await store.getContact(workspaceId, id));
+  if (method === "DELETE") return json(req, await store.deleteContact(workspaceId, role, id));
+  if (method === "PATCH") {
+    const body = await readBody(req);
+    const name = body.name !== undefined ? text(body.name, 120) : undefined;
+    if (name !== undefined && name.length < 2) throw new HttpError(400, "Enter the contact name");
+    const email = body.email !== undefined ? emailOf(body.email) : undefined;
+    if (email && !validEmail(email)) throw new HttpError(400, "Enter a valid email");
+    const contact = await store.updateContact(workspaceId, role, id, {
+      name,
+      email,
+      phone: body.phone !== undefined ? text(body.phone, 40) : undefined,
+      company: body.company !== undefined ? text(body.company, 160) : undefined,
+      status: isOneOf(CONTACT_STATUSES, body.status) ? body.status : undefined,
+      source: body.source !== undefined ? text(body.source, 80) : undefined,
+      tags: body.tags !== undefined ? tagsOf(body.tags) : undefined,
+      assigneeId: body.assigneeId === null ? null : typeof body.assigneeId === "string" ? body.assigneeId || null : undefined,
+      custom: body.custom,
+    });
+    return json(req, { contact });
+  }
+  return json(req, { error: "Not found" }, 404);
+}
+
+async function exportContacts(req: NextRequest, workspaceId: string) {
+  const file = await store.exportContacts(workspaceId, filters(req));
+  return new NextResponse(file.csv, {
+    headers: {
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": `attachment; filename="${file.filename}"`,
+    },
+  });
+}
+
+async function importContacts(req: NextRequest, workspaceId: string, role: Role) {
+  const form = await req.formData();
+  const file = form.get("file");
+  if (!(file instanceof File)) throw new HttpError(400, "Choose a CSV file");
+  if (file.size > 1_000_000) throw new HttpError(400, "CSV file is too large");
+  const result = await store.importContacts(workspaceId, role, await file.text());
+  return json(req, result);
+}
+
+async function createDeal(req: NextRequest, workspaceId: string, role: Role) {
+  const body = await readBody(req);
+  const title = text(body.title, 180);
+  if (title.length < 2) throw new HttpError(400, "Enter a deal title");
+  if (typeof body.contactId !== "string" || typeof body.stageId !== "string") {
+    throw new HttpError(400, "Choose a contact and a stage");
+  }
+  const deal = await store.createDeal(workspaceId, role, {
+    title,
+    contactId: body.contactId,
+    stageId: body.stageId,
+    amount: amountOf(body.amount),
+    assigneeId: typeof body.assigneeId === "string" && body.assigneeId ? body.assigneeId : null,
+  });
+  return json(req, { deal }, 201);
+}
+
+async function dealById(req: NextRequest, method: string, workspaceId: string, role: Role, id: string) {
+  if (method === "DELETE") return json(req, await store.deleteDeal(workspaceId, role, id));
+  if (method === "PATCH") {
+    const body = await readBody(req);
+    const title = body.title !== undefined ? text(body.title, 180) : undefined;
+    if (title !== undefined && title.length < 2) throw new HttpError(400, "Enter a deal title");
+    const deal = await store.updateDeal(workspaceId, role, id, {
+      title,
+      contactId: typeof body.contactId === "string" ? body.contactId : undefined,
+      stageId: typeof body.stageId === "string" ? body.stageId : undefined,
+      amount: body.amount !== undefined ? amountOf(body.amount) : undefined,
+      assigneeId: body.assigneeId === null ? null : typeof body.assigneeId === "string" ? body.assigneeId || null : undefined,
+    });
+    return json(req, { deal });
+  }
+  return json(req, { error: "Not found" }, 404);
+}
+
+async function createTask(req: NextRequest, workspaceId: string, role: Role) {
+  const body = await readBody(req);
+  const ctx = await store.getWorkspace(workspaceId);
+  const title = text(body.title, 180);
+  if (title.length < 2) throw new HttpError(400, "Enter a task title");
+  const due = text(body.dueAt, 40);
+  if (!due) throw new HttpError(400, "Choose a due date");
+  const task = await store.createTask(workspaceId, role, {
+    title,
+    details: text(body.details, 2000),
+    dueAt: dueIso(due, ctx.workspace.timezone),
+    priority: isOneOf(PRIORITIES, body.priority) ? body.priority : "MEDIUM",
+    contactId: typeof body.contactId === "string" && body.contactId ? body.contactId : null,
+    dealId: typeof body.dealId === "string" && body.dealId ? body.dealId : null,
+    assigneeId: typeof body.assigneeId === "string" && body.assigneeId ? body.assigneeId : null,
+  });
+  return json(req, { task }, 201);
+}
+
+async function taskById(req: NextRequest, method: string, workspaceId: string, role: Role, id: string) {
+  if (method === "DELETE") return json(req, await store.deleteTask(workspaceId, role, id));
+  if (method === "PATCH") {
+    const body = await readBody(req);
+    const ctx = await store.getWorkspace(workspaceId);
+    const due = body.dueAt !== undefined ? text(body.dueAt, 40) : undefined;
+    const task = await store.updateTask(workspaceId, role, id, {
+      title: body.title !== undefined ? text(body.title, 180) : undefined,
+      details: body.details !== undefined ? text(body.details, 2000) : undefined,
+      dueAt: due ? dueIso(due, ctx.workspace.timezone) : undefined,
+      priority: isOneOf(PRIORITIES, body.priority) ? body.priority : undefined,
+      status: isOneOf(TASK_STATUSES, body.status) ? body.status : undefined,
+      contactId: body.contactId === null ? null : typeof body.contactId === "string" ? body.contactId || null : undefined,
+      dealId: body.dealId === null ? null : typeof body.dealId === "string" ? body.dealId || null : undefined,
+      assigneeId: body.assigneeId === null ? null : typeof body.assigneeId === "string" ? body.assigneeId || null : undefined,
+    });
+    return json(req, { task });
+  }
+  return json(req, { error: "Not found" }, 404);
+}
+
+async function createNote(req: NextRequest, workspaceId: string, role: Role, authorId: string) {
+  const body = await readBody(req);
+  const noteBody = text(body.body, 5000);
+  if (noteBody.length < 1 || typeof body.contactId !== "string") throw new HttpError(400, "Write a note");
+  const note = await store.createNote(workspaceId, role, authorId, body.contactId, noteBody);
+  return json(req, { note }, 201);
+}
+
+async function createTemplate(req: NextRequest, workspaceId: string, role: Role) {
+  const body = await readBody(req);
+  const name = text(body.name, 80);
+  const message = text(body.body, 2000);
+  if (name.length < 2 || message.length < 2) throw new HttpError(400, "Enter a template name and message");
+  if (!isOneOf(LANGUAGES, body.language)) throw new HttpError(400, "Choose a language");
+  const template = await store.createTemplate(workspaceId, role, { name, body: message, language: body.language });
+  return json(req, { template }, 201);
+}
+
+async function templateById(req: NextRequest, method: string, workspaceId: string, role: Role, id: string) {
+  if (method === "DELETE") return json(req, await store.deleteTemplate(workspaceId, role, id));
+  if (method === "PATCH") {
+    const body = await readBody(req);
+    const template = await store.updateTemplate(workspaceId, role, id, {
+      name: body.name !== undefined ? text(body.name, 80) : undefined,
+      body: body.body !== undefined ? text(body.body, 2000) : undefined,
+      language: isOneOf(LANGUAGES, body.language) ? body.language : undefined,
+    });
+    return json(req, { template });
+  }
+  return json(req, { error: "Not found" }, 404);
+}
+
+async function draft(req: NextRequest, workspaceId: string, sender: string) {
+  const body = await readBody(req);
+  if (typeof body.contactId !== "string") throw new HttpError(400, "Choose a contact");
+  if (!isOneOf(LANGUAGES, body.language) || !isOneOf(TONES, body.tone)) {
+    throw new HttpError(400, "Choose a language and a tone");
+  }
+  const found = await store.draftContext(workspaceId, body.contactId, typeof body.dealId === "string" ? body.dealId : null);
+  const vars = {
+    name: found.contact.name,
+    company: found.contact.company || "your team",
+    deal: found.deal?.title || "your enquiry",
+    amount: found.amount,
+    stage: found.stageName,
+    workspace: found.workspace.name,
+    sender,
+  };
+  const context = Object.entries(vars)
+    .map(([key, value]) => `- ${key}: ${value}`)
+    .join("\n");
+  const result = await draftMessage({ language: body.language, tone: body.tone, vars, context });
+  return json(req, result);
+}
+
+function memberRole(value: unknown, actor: Role): Role {
+  if (value === "OWNER" && actor === "OWNER") return "OWNER";
+  if (value === "ADMIN" || value === "MANAGER" || value === "AGENT") return value;
+  throw new HttpError(400, "Choose a role");
+}
+
+function dueIso(due: string, timeZone: string) {
+  try {
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(due) && !/[zZ]|[+-]\d{2}:\d{2}$/.test(due)) {
+      return wallTimeToIso(due, timeZone);
+    }
+    const parsed = new Date(due);
+    if (Number.isNaN(parsed.getTime())) throw new Error("bad date");
+    return parsed.toISOString();
+  } catch (error) {
+    if (isHttpError(error)) throw error;
+    throw new HttpError(400, "Choose a valid due date");
+  }
+}
+
+async function addMember(req: NextRequest, workspaceId: string, role: Role) {
+  const body = await readBody(req);
+  const name = text(body.name, 80);
+  const email = emailOf(body.email);
+  const password = typeof body.password === "string" ? body.password : "";
+  if (name.length < 2) throw new HttpError(400, "Enter the teammate name");
+  if (!validEmail(email)) throw new HttpError(400, "Enter a valid email");
+  if (password.length < 8) throw new HttpError(400, "Use a password of at least 8 characters");
+  const member = await store.addMember(workspaceId, role, { name, email, password, memberRole: memberRole(body.role, role) });
+  return json(req, { member }, 201);
+}
+
+async function patchMember(req: NextRequest, workspaceId: string, role: Role, id: string) {
+  const body = await readBody(req);
+  const members = await store.updateMemberRole(workspaceId, role, id, memberRole(body.role, role));
+  return json(req, { members });
+}
+
+async function createInvite(req: NextRequest, workspaceId: string, role: Role) {
+  const body = await readBody(req);
+  const email = emailOf(body.email);
+  if (!validEmail(email)) throw new HttpError(400, "Enter a valid email");
+  const invite = await store.createInvite(workspaceId, role, email, memberRole(body.role, role));
+  return json(req, { invite }, 201);
+}
+
+async function invitePreview(token: string) {
+  return NextResponse.json(await store.previewInvite(token));
+}
+
+async function inviteAccept(req: NextRequest, token: string) {
+  const body = await readBody(req);
+  const name = text(body.name, 80);
+  const password = typeof body.password === "string" ? body.password : "";
+  if (password.length < 8) throw new HttpError(400, "Use a password of at least 8 characters");
+  const accepted = await store.acceptInvite(token, name || "Teammate", password);
+  return issue(req, accepted.user.id, accepted.workspaceId, accepted.user.isSuperAdmin);
+}
+
+async function mutateStage(req: NextRequest, workspaceId: string, role: Role) {
+  const body = await readBody(req);
+  const name = text(body.name, 80);
+  if (name.length < 2) throw new HttpError(400, "Enter a stage name");
+  const kind = isOneOf(STAGE_KINDS, body.kind) ? body.kind : "OPEN";
+  return json(req, { stages: await store.mutateStage(workspaceId, role, "create", { name, kind }) }, 201);
+}
+
+async function stageById(req: NextRequest, method: string, workspaceId: string, role: Role, id: string) {
+  if (method === "DELETE") return json(req, { stages: await store.mutateStage(workspaceId, role, "delete", { id }) });
+  if (method === "PATCH") {
+    const body = await readBody(req);
+    const name = body.name !== undefined ? text(body.name, 80) : undefined;
+    if (name !== undefined && name.length < 2) throw new HttpError(400, "Enter a stage name");
+    const stages = await store.mutateStage(workspaceId, role, "update", {
+      id,
+      name,
+      kind: isOneOf(STAGE_KINDS, body.kind) ? body.kind : undefined,
+    });
+    return json(req, { stages });
+  }
+  return json(req, { error: "Not found" }, 404);
+}
+
+async function mutateField(req: NextRequest, workspaceId: string, role: Role) {
+  const body = await readBody(req);
+  const label = text(body.label, 80);
+  if (label.length < 2) throw new HttpError(400, "Enter a field label");
+  const type = isOneOf(FIELD_TYPES, body.type) ? body.type : "text";
+  return json(req, { fields: await store.mutateField(workspaceId, role, "create", { label, type }) }, 201);
+}
+
+async function fieldById(req: NextRequest, method: string, workspaceId: string, role: Role, id: string) {
+  if (method === "DELETE") return json(req, { fields: await store.mutateField(workspaceId, role, "delete", { id }) });
+  if (method === "PATCH") {
+    const body = await readBody(req);
+    const label = body.label !== undefined ? text(body.label, 80) : undefined;
+    if (label !== undefined && label.length < 2) throw new HttpError(400, "Enter a field label");
+    const fields = await store.mutateField(workspaceId, role, "update", {
+      id,
+      label,
+      type: isOneOf(FIELD_TYPES, body.type) ? body.type : undefined,
+    });
+    return json(req, { fields });
+  }
+  return json(req, { error: "Not found" }, 404);
+}
+
+async function reorder(req: NextRequest, workspaceId: string, role: Role, kind: "stages" | "fields") {
+  const body = await readBody(req);
+  if (!Array.isArray(body.ids) || body.ids.some((id) => typeof id !== "string")) throw new HttpError(400, "Send the full order");
+  const ids = body.ids as string[];
+  if (kind === "stages") return json(req, { stages: await store.mutateStage(workspaceId, role, "reorder", { ids }) });
+  return json(req, { fields: await store.mutateField(workspaceId, role, "reorder", { ids }) });
+}
+
+async function admin(req: NextRequest, method: string, slug: string[]) {
+  const ctx = await requireUser(req);
+  if (!ctx.user.isSuperAdmin) throw new HttpError(403, "Platform admin only");
+  if (method === "GET" && slug.join("/") === "admin/overview") return json(req, await store.adminOverview());
+  if (method === "PATCH" && slug[0] === "admin" && slug[1] === "workspaces" && slug[2]) {
+    const body = await readBody(req);
+    if (body.planTier !== undefined && !isOneOf(PLAN_TIERS, body.planTier)) throw new HttpError(400, "Unknown plan label");
+    if (body.planStatus !== undefined && !isOneOf(PLAN_STATUSES, body.planStatus)) throw new HttpError(400, "Unknown status");
+    const workspace = await store.updatePlan(slug[2], {
+      planTier: isOneOf(PLAN_TIERS, body.planTier) ? body.planTier : undefined,
+      planStatus: isOneOf(PLAN_STATUSES, body.planStatus) ? body.planStatus : undefined,
+    });
+    return json(req, { workspace });
+  }
+  return json(req, { error: "Not found" }, 404);
+}
+

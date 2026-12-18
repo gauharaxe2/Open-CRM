@@ -1,0 +1,32 @@
+"use client";
+
+import Link from "next/link";
+import { go } from "@/lib/client";
+import type { ClientSession } from "@/lib/types";
+
+export function AdminShell({ session, children }: { session: ClientSession; children: React.ReactNode }) {
+  async function logout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    go("/login");
+  }
+
+  return (
+    <div className="min-h-screen bg-[#f4f1ea]">
+      <header className="border-b border-white/10 bg-[#0f172a] text-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4">
+          <div>
+            <p className="text-xs uppercase tracking-[0.16em] text-[#d4af37]">Platform</p>
+            <p className="text-lg font-semibold">Open-CRM admin</p>
+          </div>
+          <div className="flex items-center gap-4 text-sm">
+            <span className="hidden text-slate-300 sm:inline">{session.user.email}</span>
+            <Link href="/login" className="text-slate-300" onClick={(event) => { event.preventDefault(); void logout(); }}>
+              Sign out
+            </Link>
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
+    </div>
+  );
+}
