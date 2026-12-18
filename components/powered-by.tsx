@@ -5,6 +5,8 @@ export function PoweredBy() {
         Powered by:
         <a
           href="https://www.gauharaxe.org"
+          target="_blank"
+          rel="noopener noreferrer"
           className="rounded-full bg-[#0f172a] px-2.5 py-1 font-semibold text-white hover:bg-[#1e293b]"
         >
           Axe&apos;s Era Enterprises
