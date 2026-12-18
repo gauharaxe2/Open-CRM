@@ -2,7 +2,7 @@
 
 Multi-workspace CRM for Axe's Era Enterprises. Each business gets its own pipeline, contacts, tasks, team, and WhatsApp follow-up. Pakistan and international teams use the same product, with their own currency.
 
-This phase does not use a database and does not charge anyone. Records live in `data/store.json`. Pricing and a hosted database can be added later without changing the screens.
+The app still keeps its records in `data/store.json` and does not charge anyone. A separate Firebase project, `open-crm-axe`, holds an empty Cloud Firestore database named `opencrm` in `me-central1` (Doha). Google has no Dubai or Pakistan region, so Doha is the nearest location to the UAE. Client access is closed. Pricing can be added later without changing the screens.
 
 ## Run
 

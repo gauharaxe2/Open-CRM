@@ -38,6 +38,12 @@ yarn-error.log*
 /data/store.json
 /data/*.tmp
 
+# firebase
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
 # vercel
 .vercel
 
