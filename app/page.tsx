@@ -40,7 +40,7 @@ export default function HomePage() {
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link href="/login" className="rounded-xl bg-[#d4af37] px-4 py-3 text-sm font-semibold text-[#0f172a]">
-                Open the demo
+                Sign in
               </Link>
               <Link href="/signup" className="rounded-xl border border-[#e4dccb] bg-white px-4 py-3 text-sm font-semibold">
                 Start a new workspace
@@ -48,7 +48,7 @@ export default function HomePage() {
             </div>
           </div>
           <div className="hero-grid rounded-3xl bg-[#0f172a] p-6 text-white shadow-xl" style={{ backgroundImage: "linear-gradient(to right, rgba(212,175,55,.16) 1px, transparent 1px), linear-gradient(to bottom, rgba(212,175,55,.16) 1px, transparent 1px)", backgroundSize: "42px 42px" }}>
-            <p className="text-xs uppercase tracking-[0.16em] text-[#d4af37]">Two live demos</p>
+            <p className="text-xs uppercase tracking-[0.16em] text-[#d4af37]">Two workspaces</p>
             <div className="mt-4 space-y-3">
               <div className="rounded-2xl bg-white/10 p-4">
                 <p className="font-semibold">Multan Prime Properties</p>

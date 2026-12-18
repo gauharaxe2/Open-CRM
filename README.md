@@ -14,15 +14,7 @@ npm run dev
 
 Open http://localhost:3000/login
 
-## Demo accounts
-
-| View | Email | Password |
-| --- | --- | --- |
-| Multan Prime Properties (PKR, real estate) | owner@multanprime.pk | Demo123! |
-| Apex Digital Solutions (USD, agency) | owner@apexdigital.io | Demo123! |
-| Platform admin | admin@opencrm.app | Admin123! |
-
-The login page also has one-click buttons for those three views. Set `DISABLE_DEMO_LOGIN=true` before a public launch.
+Sign in with an account you created, or create a workspace from the signup page.
 
 ## Notes
 
