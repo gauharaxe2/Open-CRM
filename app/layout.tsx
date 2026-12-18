@@ -12,7 +12,7 @@ const urdu = Noto_Sans_Arabic({
 
 export const metadata: Metadata = {
   title: "Open-CRM",
-  description: "Multi-workspace CRM for Axe's Era Enterprises. Built for Pakistan and international teams.",
+  description: "Multi-workspace CRM for Pakistan and international teams.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

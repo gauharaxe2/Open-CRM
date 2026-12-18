@@ -14,10 +14,7 @@ export default function HomePage() {
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5">
         <div className="flex items-center gap-3">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#0f172a] text-sm font-bold text-[#d4af37]">Ox</span>
-          <div>
-            <p className="font-semibold text-[#0f172a]">Open-CRM</p>
-            <p className="text-xs text-[#5c6b7a]">{"Axe's Era Enterprises"}</p>
-          </div>
+          <p className="font-semibold text-[#0f172a]">Open-CRM</p>
         </div>
         <div className="flex gap-2">
           <Link href="/login" className="rounded-xl px-3 py-2 text-sm font-semibold text-[#0f172a]">
@@ -81,9 +78,6 @@ export default function HomePage() {
           ))}
         </section>
       </main>
-      <footer className="border-t border-[#e6dfd2] px-4 py-6 text-center text-sm text-[#5c6b7a]">
-        Open-CRM for {"Axe's Era Enterprises"}. Pricing is not connected yet.
-      </footer>
     </div>
   );
 }
