@@ -37,7 +37,6 @@ export function LoginForm() {
           <h1 className="mt-6 max-w-md text-4xl font-semibold tracking-tight">One product for a Multan desk and a New York desk.</h1>
           <p className="mt-4 max-w-md text-slate-300">Each workspace keeps its own pipeline, currency, and team. No database to configure.</p>
         </div>
-        <p className="text-sm text-slate-400">{"Axe's Era Enterprises"}</p>
       </section>
       <section className="flex items-center justify-center px-4 py-10">
         <div className="w-full max-w-md">
