@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Manrope, Noto_Sans_Arabic } from "next/font/google";
+import { PoweredBy } from "@/components/powered-by";
 import "./globals.css";
 
 const sans = Manrope({ subsets: ["latin"], variable: "--font-manrope" });
@@ -17,7 +18,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${sans.variable} ${urdu.variable} h-full`}>
-      <body className="min-h-full antialiased">{children}</body>
+      <body className="min-h-full antialiased">
+        {children}
+        <PoweredBy />
+      </body>
     </html>
   );
 }
