@@ -11,13 +11,16 @@ const features = [
 export default function HomePage() {
   return (
     <div className="min-h-screen bg-[#f4f1ea] text-[#142033]">
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5">
+      <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-5">
         <div className="flex items-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#0f172a] text-sm font-bold text-[#d4af37]">Ox</span>
-          <p className="font-semibold text-[#0f172a]">Open-CRM</p>
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#0f172a] text-sm font-bold text-[#d4af37]">Ox</span>
+          <div className="max-w-[9.2rem] sm:max-w-none">
+            <p className="font-semibold leading-tight text-[#0f172a]">Open-CRM</p>
+            <p className="text-[11px] leading-snug text-[#5c6b7a] sm:whitespace-nowrap sm:text-xs">by Axe&apos;s Era Enterprises</p>
+          </div>
         </div>
-        <div className="flex gap-2">
-          <Link href="/login" className="rounded-xl px-3 py-2 text-sm font-semibold text-[#0f172a]">
+        <div className="flex shrink-0 gap-2">
+          <Link href="/login" className="hidden whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold text-[#0f172a] sm:inline">
             Sign in
           </Link>
           <Link href="/signup" className="rounded-xl bg-[#0f172a] px-3 py-2 text-sm font-semibold text-white">

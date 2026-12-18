@@ -37,7 +37,8 @@ export function Shell({ session, children }: { session: ClientSession; children:
         <Link href="/dashboard" onClick={() => setOpen(false)} className="flex items-center gap-3">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#d4af37] text-sm font-bold text-[#0f172a]">Ox</span>
           <span>
-            <span className="block text-sm font-semibold text-white">Open-CRM</span>
+            <span className="block text-sm font-semibold leading-tight text-white">Open-CRM</span>
+            <span className="block whitespace-nowrap text-[11px] text-[#d4af37]">by Axe&apos;s Era Enterprises</span>
           </span>
         </Link>
         {workspace ? (
