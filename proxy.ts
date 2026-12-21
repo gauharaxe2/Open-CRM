@@ -14,7 +14,13 @@ export async function proxy(request: NextRequest) {
   const inAdmin = matches(pathname, "/admin");
   if (!inApp && !inAdmin) return NextResponse.next();
 
-  const session = await verifyToken(request.cookies.get(COOKIE_NAME)?.value);
+  let session = null;
+  try {
+    session = await verifyToken(request.cookies.get(COOKIE_NAME)?.value);
+  } catch (error) {
+    console.error(error);
+    session = null;
+  }
   if (!session) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";

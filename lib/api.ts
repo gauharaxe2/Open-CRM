@@ -117,6 +117,10 @@ export async function dispatch(req: NextRequest, slug: string[]) {
   } catch (error) {
     if (isHttpError(error)) return json(req, { error: error.message, ...(error.details ?? {}) }, error.status);
     console.error(error);
+    const message = error instanceof Error ? error.message : "";
+    if (message.includes("SESSION_SECRET is missing")) {
+      return json(req, { error: message }, 503);
+    }
     return json(req, { error: "Something went wrong" }, 500);
   }
 }
