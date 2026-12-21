@@ -67,7 +67,7 @@ export default function PipelinePage() {
           return (
             <section
               key={stage.id}
-              className="w-[280px] shrink-0 rounded-2xl border border-[#e6dfd2] bg-[#faf7f2]"
+              className="w-[280px] shrink-0 rounded-2xl border border-[var(--line)] bg-[var(--raised)]"
               onDragOver={(event) => event.preventDefault()}
               onDrop={(event) => {
                 event.preventDefault();
@@ -76,16 +76,16 @@ export default function PipelinePage() {
                 setDragging(null);
               }}
             >
-              <header className="border-b border-[#e6dfd2] px-3 py-3" style={{ borderTop: `3px solid ${stage.color}` }}>
+              <header className="border-b border-[var(--line)] px-3 py-3" style={{ borderTop: `3px solid ${stage.color}` }}>
                 <div className="flex items-center justify-between">
                   <h2 className="text-sm font-semibold">{stage.name}</h2>
-                  <span className="text-xs text-[#5c6b7a]">{cards.length}</span>
+                  <span className="text-xs text-[var(--muted)]">{cards.length}</span>
                 </div>
-                <p className="mt-1 text-sm font-semibold tabular-nums text-[#0f172a]">{money(total, data.currency)}</p>
+                <p className="mt-1 text-sm font-semibold tabular-nums text-[var(--ink)]">{money(total, data.currency)}</p>
               </header>
               <div className="space-y-2 p-2">
                 {cards.map((deal) => (
-                  <article key={deal.id} className="rounded-xl border border-[#e6dfd2] bg-white p-3 shadow-sm">
+                  <article key={deal.id} className="rounded-xl border border-[var(--line)] bg-[var(--card)] p-3 shadow-sm">
                     <div
                       draggable
                       onDragStart={(event) => {
@@ -96,14 +96,14 @@ export default function PipelinePage() {
                       className="cursor-grab"
                     >
                       <h3 className="text-sm font-semibold">{deal.title}</h3>
-                      <p className="text-xs text-[#5c6b7a]">{deal.contactName}</p>
+                      <p className="text-xs text-[var(--muted)]">{deal.contactName}</p>
                       <p className="mt-1 text-sm tabular-nums">{money(deal.amount, data.currency)}</p>
-                      <p className="text-xs text-[#5c6b7a]">{deal.assigneeName || "Unassigned"}</p>
+                      <p className="text-xs text-[var(--muted)]">{deal.assigneeName || "Unassigned"}</p>
                     </div>
-                    <label className="mt-2 block text-xs text-[#5c6b7a]">
+                    <label className="mt-2 block text-xs text-[var(--muted)]">
                       Move to
                       <select
-                        className="mt-1 w-full rounded-lg border border-[#e4dccb] bg-white px-2 py-1.5 text-sm"
+                        className="mt-1 w-full rounded-lg border border-[var(--line-strong)] bg-[var(--card)] px-2 py-1.5 text-sm"
                         aria-label={`Move ${deal.title} to another stage`}
                         value={deal.stageId}
                         onChange={(event) => void move(deal.id, event.target.value)}
@@ -115,12 +115,12 @@ export default function PipelinePage() {
                         ))}
                       </select>
                     </label>
-                    <button className="mt-2 text-xs font-semibold text-[#9a7b22]" onClick={() => setEditing(deal)}>
+                    <button className="mt-2 text-xs font-semibold text-[#ff4d57]" onClick={() => setEditing(deal)}>
                       Edit
                     </button>
                   </article>
                 ))}
-                {cards.length === 0 ? <p className="px-1 py-4 text-center text-xs text-[#5c6b7a]">No deals</p> : null}
+                {cards.length === 0 ? <p className="px-1 py-4 text-center text-xs text-[var(--muted)]">No deals</p> : null}
               </div>
             </section>
           );

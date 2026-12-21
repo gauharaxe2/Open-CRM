@@ -1,13 +1,30 @@
 @import "tailwindcss";
 
-:root {
-  --paper: #f4f1ea;
-  --navy: #0f172a;
-  --gold: #d4af37;
-  --ink: #142033;
-  --muted: #5c6b7a;
-  --line: #e6dfd2;
+:root,
+html[data-theme="dark"] {
+  --paper: #070707;
+  --card: #141414;
+  --raised: #1a1a1a;
+  --ink: #f4f4f4;
+  --muted: #a3a3a3;
+  --line: #2c2c2c;
+  --line-strong: #333333;
+  --accent-soft: #2a1014;
+  --gold: #e11d2e;
+  color-scheme: dark;
+}
+
+html[data-theme="light"] {
+  --paper: #ffffff;
   --card: #ffffff;
+  --raised: #f4f4f4;
+  --ink: #111111;
+  --muted: #525252;
+  --line: #e5e5e5;
+  --line-strong: #d4d4d4;
+  --accent-soft: #fde8ea;
+  --gold: #e11d2e;
+  color-scheme: light;
 }
 
 html,
@@ -27,7 +44,8 @@ body {
 }
 
 ::selection {
-  background: #f3e6b8;
+  background: #5a1218;
+  color: #ffffff;
 }
 
 :focus-visible {

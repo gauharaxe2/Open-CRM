@@ -34,7 +34,7 @@ yarn-error.log*
 .env*
 !.env.example
 
-# local file store — created by seed, replaced by a database later
+# local file store — created when the app starts, replaced by a database later
 /data/store.json
 /data/*.tmp
 

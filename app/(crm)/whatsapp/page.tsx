@@ -55,7 +55,7 @@ export default function WhatsAppPage() {
           <h2 className="font-semibold">Templates</h2>
           <ul className="mt-3 space-y-3">
             {data.templates.map((template) => (
-              <li key={template.id} className="rounded-xl bg-[#faf7f2] p-3">
+              <li key={template.id} className="rounded-xl bg-[var(--raised)] p-3">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-sm font-semibold">
                     {template.name} · {template.language}
@@ -66,12 +66,12 @@ export default function WhatsAppPage() {
                     </button>
                   ) : null}
                 </div>
-                <p className={`mt-1 text-sm text-[#5c6b7a] ${template.language === "ur" ? "urdu" : ""}`}>{template.body}</p>
+                <p className={`mt-1 text-sm text-[var(--muted)] ${template.language === "ur" ? "urdu" : ""}`}>{template.body}</p>
               </li>
             ))}
           </ul>
           {can(role, "templates") ? (
-            <form className="mt-4 space-y-3 border-t border-[#e6dfd2] pt-4" onSubmit={(event) => void createTemplate(event)}>
+            <form className="mt-4 space-y-3 border-t border-[var(--line)] pt-4" onSubmit={(event) => void createTemplate(event)}>
               <Field label="Name">
                 <TextInput name="name" required />
               </Field>
@@ -94,7 +94,7 @@ export default function WhatsAppPage() {
           <h2 className="font-semibold">Preview and send</h2>
           <div className="mt-3">
             {data.contacts.length === 0 ? (
-              <p className="text-sm text-[#5c6b7a]">Add a contact before drafting a message.</p>
+              <p className="text-sm text-[var(--muted)]">Add a contact before drafting a message.</p>
             ) : (
               <MessageStudio
                 contacts={data.contacts}

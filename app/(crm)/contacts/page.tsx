@@ -94,7 +94,7 @@ export default function ContactsPage() {
             <Button variant="ghost" onClick={() => void exportCsv()}>
               Export CSV
             </Button>
-            <label className="inline-flex cursor-pointer items-center rounded-xl border border-[#e4dccb] bg-white px-3.5 py-2.5 text-sm font-semibold">
+            <label className="inline-flex cursor-pointer items-center rounded-xl border border-[var(--line-strong)] bg-[var(--card)] px-3.5 py-2.5 text-sm font-semibold">
               Import CSV
               <input
                 className="sr-only"
@@ -141,15 +141,15 @@ export default function ContactsPage() {
         </Select>
       </div>
       <ErrorNote message={error || loadError} />
-      {notice ? <p className="mb-3 text-sm text-[#047857]">{notice}</p> : null}
-      <p className="mb-3 text-xs text-[#5c6b7a]">
-        <a className="font-semibold text-[#0f172a]" href="/api/contacts/sample" download="sample-contacts.csv">
+      {notice ? <p className="mb-3 text-sm text-[#4ade80]">{notice}</p> : null}
+      <p className="mb-3 text-xs text-[var(--muted)]">
+        <a className="font-semibold text-[var(--ink)]" href="/api/contacts/sample" download="sample-contacts.csv">
           Download a sample CSV
         </a>
       </p>
-      <div className="overflow-x-auto rounded-2xl border border-[#e6dfd2] bg-white">
+      <div className="overflow-x-auto rounded-2xl border border-[var(--line)] bg-[var(--card)]">
         <table className="min-w-full text-left text-sm">
-          <thead className="border-b border-[#e6dfd2] text-xs uppercase tracking-wide text-[#5c6b7a]">
+          <thead className="border-b border-[var(--line)] text-xs uppercase tracking-wide text-[var(--muted)]">
             <tr>
               <th className="px-4 py-3">Name</th>
               <th className="px-4 py-3">Phone</th>
@@ -161,18 +161,18 @@ export default function ContactsPage() {
           <tbody>
             {loading ? (
               <tr>
-                <td className="px-4 py-6 text-[#5c6b7a]" colSpan={5}>
+                <td className="px-4 py-6 text-[var(--muted)]" colSpan={5}>
                   Loading contacts…
                 </td>
               </tr>
             ) : data?.contacts.length ? (
               data.contacts.map((contact) => (
-                <tr key={contact.id} className="border-b border-[#f1ebe1] last:border-0">
+                <tr key={contact.id} className="border-b border-[var(--line)] last:border-0">
                   <td className="px-4 py-3">
-                    <Link href={`/contacts/${contact.id}`} className="font-semibold text-[#0f172a]">
+                    <Link href={`/contacts/${contact.id}`} className="font-semibold text-[var(--ink)]">
                       {contact.name}
                     </Link>
-                    <p className="text-xs text-[#5c6b7a]">{contact.company || contact.email}</p>
+                    <p className="text-xs text-[var(--muted)]">{contact.company || contact.email}</p>
                   </td>
                   <td className="px-4 py-3 tabular-nums">{contact.phone || "—"}</td>
                   <td className="px-4 py-3">
@@ -184,7 +184,7 @@ export default function ContactsPage() {
               ))
             ) : (
               <tr>
-                <td className="px-4 py-6 text-[#5c6b7a]" colSpan={5}>
+                <td className="px-4 py-6 text-[var(--muted)]" colSpan={5}>
                   No contacts match these filters.
                 </td>
               </tr>
