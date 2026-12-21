@@ -4,6 +4,8 @@ Multi-workspace CRM for Pakistan and international teams. Each business gets its
 
 The live app is at https://open-crm-nine-phi.vercel.app.
 
+On Chrome, Edge, and Android, Open-CRM can be installed from the browser. After the app is installable, the address bar shows an install icon. iPhone and iPad use Share → Add to Home Screen.
+
 ## Architecture
 
 - Next.js 16, React 19, Tailwind 4, and TypeScript.
