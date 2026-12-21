@@ -3,8 +3,8 @@ import { tmpdir } from "os";
 import path from "path";
 import { logActivity } from "./activity";
 import { parseCsv, toCsv } from "./csv";
-import { ensureDemo } from "./demo-seed";
 import { ensureDeveloperAdmin } from "./developer-admin";
+import { removeDemoData } from "./remove-demo";
 import { HttpError } from "./errors";
 import { dayKey, money, todayKey } from "./format";
 import { newId, nowIso } from "./ids";
@@ -125,7 +125,7 @@ async function load() {
     if (code !== "ENOENT") throw error;
   }
   const before = JSON.stringify(db);
-  await ensureDemo(db);
+  removeDemoData(db);
   await ensureDeveloperAdmin(db);
   cached = db;
   if (JSON.stringify(db) !== before) {

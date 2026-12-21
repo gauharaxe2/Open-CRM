@@ -48,16 +48,10 @@ export default function HomePage() {
             </div>
           </div>
           <div className="hero-grid rounded-3xl bg-[#0f172a] p-6 text-white shadow-xl" style={{ backgroundImage: "linear-gradient(to right, rgba(212,175,55,.16) 1px, transparent 1px), linear-gradient(to bottom, rgba(212,175,55,.16) 1px, transparent 1px)", backgroundSize: "42px 42px" }}>
-            <p className="text-xs uppercase tracking-[0.16em] text-[#d4af37]">Two workspaces</p>
-            <div className="mt-4 space-y-3">
-              <div className="rounded-2xl bg-white/10 p-4">
-                <p className="font-semibold">Multan Prime Properties</p>
-                <p className="text-sm text-slate-300">Real estate · PKR · Asia/Karachi</p>
-              </div>
-              <div className="rounded-2xl bg-white/10 p-4">
-                <p className="font-semibold">Apex Digital Solutions</p>
-                <p className="text-sm text-slate-300">Agency · USD · New York</p>
-              </div>
+            <p className="text-xs uppercase tracking-[0.16em] text-[#d4af37]">Workspaces</p>
+            <div className="mt-4 rounded-2xl bg-white/10 p-4">
+              <p className="font-semibold">One workspace per business</p>
+              <p className="mt-1 text-sm text-slate-300">Pipeline, contacts, tasks, and team stay inside that workspace.</p>
             </div>
           </div>
         </section>
