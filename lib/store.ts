@@ -1,9 +1,11 @@
-import { mkdir, readFile, rename, writeFile } from "fs/promises";
+import { mkdir, readFile, rename, stat, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import path from "path";
 import { logActivity } from "./activity";
 import { parseCsv, toCsv } from "./csv";
 import { ensureDeveloperAdmin } from "./developer-admin";
+import { PLANS, billingBlocked, effectiveStatus, normalizeTier, publicPaymentMethod, trialEndsAt } from "./plans";
+import { periodEndIso } from "./safepay";
 import { removeDemoData } from "./remove-demo";
 import { HttpError } from "./errors";
 import { dayKey, money, todayKey } from "./format";
@@ -44,6 +46,16 @@ import type {
 const LOCAL_FILE = path.join(process.cwd(), "data", "store.json");
 
 let cached: Database | null = null;
+let cachedMtime = 0;
+
+async function fileMtime(file: string) {
+  try {
+    return (await stat(file)).mtimeMs;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return 0;
+    throw error;
+  }
+}
 let storeFile: string | null = null;
 
 function isReadOnlyFs(error: unknown) {
@@ -80,6 +92,8 @@ function blank(): Database {
     tasks: [],
     templates: [],
     activities: [],
+    safepayPlans: {},
+    safepayEvents: [],
   };
 }
 
@@ -89,10 +103,27 @@ function asArray<T>(value: unknown, name: string): T[] {
   return value as T[];
 }
 
+function migrateWorkspace(workspace: Workspace): Workspace {
+  const createdAt = workspace.createdAt || nowIso();
+  const next: Workspace = {
+    ...workspace,
+    createdAt,
+    planTier: normalizeTier(String(workspace.planTier)),
+    trialEndsAt: workspace.trialEndsAt || trialEndsAt(createdAt),
+    paymentMethod: workspace.paymentMethod ?? null,
+    paidUntil: workspace.paidUntil ?? null,
+    safepayReference: workspace.safepayReference ?? null,
+    safepaySubscriptionId: workspace.safepaySubscriptionId ?? null,
+    subscriptionStatus: workspace.subscriptionStatus ?? null,
+  };
+  next.planStatus = effectiveStatus(next);
+  return next;
+}
+
 function normalize(input: Partial<Database>): Database {
   return {
     users: asArray(input.users, "users"),
-    workspaces: asArray(input.workspaces, "workspaces"),
+    workspaces: asArray<Workspace>(input.workspaces, "workspaces").map(migrateWorkspace),
     memberships: asArray(input.memberships, "memberships"),
     invites: asArray(input.invites, "invites"),
     stages: asArray(input.stages, "stages"),
@@ -103,6 +134,8 @@ function normalize(input: Partial<Database>): Database {
     tasks: asArray(input.tasks, "tasks"),
     templates: asArray(input.templates, "templates"),
     activities: asArray(input.activities, "activities"),
+    safepayPlans: input.safepayPlans && typeof input.safepayPlans === "object" ? input.safepayPlans : {},
+    safepayEvents: asArray(input.safepayEvents, "safepayEvents"),
   };
 }
 
@@ -114,8 +147,9 @@ async function persist(db: Database) {
 }
 
 async function load() {
-  if (cached) return cached;
   const file = await resolveStoreFile();
+  const mtime = await fileMtime(file);
+  if (cached && mtime === cachedMtime) return cached;
   let db = blank();
   try {
     const raw = await readFile(file, "utf8");
@@ -128,9 +162,11 @@ async function load() {
   removeDemoData(db);
   await ensureDeveloperAdmin(db);
   cached = db;
+  cachedMtime = mtime;
   if (JSON.stringify(db) !== before) {
     try {
       await persist(db);
+      cachedMtime = await fileMtime(file);
     } catch (error) {
       if (!isReadOnlyFs(error)) throw error;
     }
@@ -154,6 +190,7 @@ async function updateDb<T>(fn: (db: Database) => Promise<T> | T) {
     try {
       const result = await fn(db);
       await persist(db);
+      cachedMtime = await fileMtime(await resolveStoreFile());
       return result;
     } catch (error) {
       cached = snapshot;
@@ -229,15 +266,23 @@ function assertAssignee(db: Database, workspaceId: string, assigneeId: string | 
 
 function assertWritable(workspace: Workspace) {
   if (workspace.planStatus === "SUSPENDED") {
-    throw new HttpError(403, "This workspace is suspended. A platform admin can restore it. Nothing is billed.");
+    throw new HttpError(403, "This workspace is suspended. A platform admin can restore it.");
   }
+  if (billingBlocked(workspace)) {
+    throw new HttpError(402, "Your 7-day free trial has ended. Pay with Safepay on the Plans page to keep making changes.");
+  }
+}
+
+function refreshBilling(workspace: Workspace) {
+  workspace.planStatus = effectiveStatus(workspace);
 }
 
 export async function readSessionContext(userId: string, workspaceId: string | null) {
   return viewDb((db) => {
     const user = db.users.find((item) => item.id === userId);
     if (!user) return null;
-    const workspace = workspaceId ? db.workspaces.find((item) => item.id === workspaceId) ?? null : null;
+    const found = workspaceId ? db.workspaces.find((item) => item.id === workspaceId) ?? null : null;
+    const workspace = found ? { ...found, planStatus: effectiveStatus(found) } : null;
     const membership = workspace
       ? db.memberships.find((item) => item.workspaceId === workspace.id && item.userId === user.id) ?? null
       : null;
@@ -265,6 +310,7 @@ export async function signup(input: {
   industry: IndustryTemplate;
   currency: Currency;
   timezone: string;
+  planTier: PlanTier;
 }) {
   const passwordHash = await hashPassword(input.password);
   return updateDb((db) => {
@@ -286,7 +332,7 @@ export async function signup(input: {
       currency: input.currency,
       timezone: input.timezone,
       ownerId: user.id,
-      planTier: "STARTER",
+      planTier: input.planTier,
       planStatus: "TRIAL",
     });
     return { user: publicUser(user), workspaceId: workspace.id };
@@ -1262,16 +1308,124 @@ export async function adminOverview() {
   }));
 }
 
+export async function getBilling(workspaceId: string) {
+  return viewDb((db) => {
+    const workspace = db.workspaces.find((item) => item.id === workspaceId);
+    if (!workspace) throw new HttpError(404, "Workspace not found");
+    return {
+      planTier: workspace.planTier,
+      planStatus: effectiveStatus(workspace),
+      trialEndsAt: workspace.trialEndsAt,
+      paidUntil: workspace.paidUntil,
+      subscriptionStatus: workspace.subscriptionStatus,
+      paymentMethod: publicPaymentMethod(workspace.paymentMethod),
+      plans: PLANS,
+    };
+  });
+}
+
+export async function rememberSafepayPlan(tier: PlanTier, planId: string) {
+  return updateDb((db) => {
+    db.safepayPlans[tier] = planId;
+    return planId;
+  });
+}
+
+export async function savedSafepayPlan(tier: PlanTier) {
+  return viewDb((db) => db.safepayPlans[tier] ?? null);
+}
+
+export async function startSafepayCheckout(workspaceId: string, role: Role, reference: string) {
+  return updateDb((db) => {
+    if (!can(role, "workspace")) throw new HttpError(403, "Only an admin can start a Safepay payment");
+    const workspace = db.workspaces.find((item) => item.id === workspaceId);
+    if (!workspace) throw new HttpError(404, "Workspace not found");
+    if (workspace.planStatus === "SUSPENDED") throw new HttpError(403, "This workspace is suspended.");
+    workspace.safepayReference = reference;
+    workspace.subscriptionStatus = workspace.subscriptionStatus === "active" ? "active" : "pending";
+    logActivity(db, workspaceId, `Started a Safepay checkout for ${PLANS[workspace.planTier].name}.`);
+    return { planTier: workspace.planTier, reference };
+  });
+}
+
+export async function applySafepayEvent(event: {
+  token?: string;
+  type?: string;
+  data?: {
+    id?: string;
+    reference?: string;
+    current_period_end_date?: { seconds?: number };
+  };
+}) {
+  return updateDb((db) => {
+    const token = event.token;
+    if (token && db.safepayEvents.includes(token)) return { duplicate: true };
+    if (token) db.safepayEvents.push(token);
+    const reference = event.data?.reference;
+    const workspace = reference
+      ? db.workspaces.find((item) => item.safepayReference === reference)
+      : event.data?.id
+        ? db.workspaces.find((item) => item.safepaySubscriptionId === event.data?.id)
+        : undefined;
+    if (!workspace) return { duplicate: false, matched: false };
+    if (event.data?.id) workspace.safepaySubscriptionId = event.data.id;
+    if (event.type === "subscription.created") {
+      if (workspace.subscriptionStatus !== "active") workspace.subscriptionStatus = "pending";
+    } else if (event.type === "subscription.payment.succeeded" || event.type === "subscription.resumed") {
+      workspace.subscriptionStatus = "active";
+      workspace.paidUntil = periodEndIso(event.data?.current_period_end_date?.seconds);
+      logActivity(db, workspace.id, `Safepay payment received for ${PLANS[workspace.planTier].name}.`);
+    } else if (
+      event.type === "subscription.payment.failed" ||
+      event.type === "subscription.canceled" ||
+      event.type === "subscription.paused" ||
+      event.type === "subscription.unpaid" ||
+      event.type === "subscription.ended"
+    ) {
+      workspace.subscriptionStatus = event.type.replace("subscription.", "");
+      logActivity(db, workspace.id, `Safepay reported ${event.type.replace("subscription.", "").replaceAll(".", " ")}.`);
+    }
+    refreshBilling(workspace);
+    return { duplicate: false, matched: true };
+  });
+}
+
+export async function changeWorkspacePlan(workspaceId: string, role: Role, planTier: PlanTier) {
+  return updateDb((db) => {
+    if (!can(role, "workspace")) throw new HttpError(403, "Only an admin can change the plan");
+    const workspace = db.workspaces.find((item) => item.id === workspaceId);
+    if (!workspace) throw new HttpError(404, "Workspace not found");
+    if (workspace.planStatus === "SUSPENDED") throw new HttpError(403, "This workspace is suspended.");
+    workspace.planTier = planTier;
+    refreshBilling(workspace);
+    logActivity(db, workspaceId, `Changed the workspace plan to ${PLANS[planTier].name}. No charge was made.`);
+    return getBillingFrom(workspace);
+  });
+}
+
+function getBillingFrom(workspace: Workspace) {
+  return {
+    planTier: workspace.planTier,
+    planStatus: effectiveStatus(workspace),
+    trialEndsAt: workspace.trialEndsAt,
+    paidUntil: workspace.paidUntil,
+    subscriptionStatus: workspace.subscriptionStatus,
+    paymentMethod: publicPaymentMethod(workspace.paymentMethod),
+    plans: PLANS,
+  };
+}
+
 export async function updatePlan(workspaceId: string, patch: { planTier?: PlanTier; planStatus?: PlanStatus }) {
   return updateDb((db) => {
     const workspace = db.workspaces.find((item) => item.id === workspaceId);
     if (!workspace) throw new HttpError(404, "Workspace not found");
     if (patch.planTier) workspace.planTier = patch.planTier;
-    if (patch.planStatus) workspace.planStatus = patch.planStatus;
+    if (patch.planStatus === "SUSPENDED") workspace.planStatus = "SUSPENDED";
+    else refreshBilling(workspace);
     logActivity(
       db,
       workspaceId,
-      `Platform admin set the plan label to ${workspace.planTier} and the status to ${workspace.planStatus}. No charge was made.`,
+      `Platform admin set the plan to ${workspace.planTier} and the status to ${workspace.planStatus}. No charge was made.`,
     );
     return workspace;
   });

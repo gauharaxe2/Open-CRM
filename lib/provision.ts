@@ -2,6 +2,7 @@ import { logActivity } from "./activity";
 import { newId, nowIso } from "./ids";
 import { slugify } from "./slug";
 import { INDUSTRIES } from "./templates";
+import { trialEndsAt } from "./plans";
 import type { Currency, Database, IndustryTemplate, PlanStatus, PlanTier, Stage, Workspace } from "./types";
 
 const PALETTE = ["#64748b", "#0284c7", "#d97706", "#7c3aed", "#059669", "#e11d48", "#0f766e", "#b45309"];
@@ -41,6 +42,12 @@ export function provisionWorkspace(
     timezone: input.timezone,
     planTier: input.planTier,
     planStatus: input.planStatus,
+    trialEndsAt: trialEndsAt(createdAt),
+    paymentMethod: null,
+    paidUntil: null,
+    safepayReference: null,
+    safepaySubscriptionId: null,
+    subscriptionStatus: null,
     createdAt,
   };
   db.workspaces.push(workspace);

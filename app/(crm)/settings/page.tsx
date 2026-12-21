@@ -76,7 +76,7 @@ export default function SettingsPage() {
         description="Rename stages and fields any time. The industry you started with stays as the origin of the defaults."
         actions={
           <Link href="/settings/plans" className="rounded-xl border border-[var(--line-strong)] bg-[var(--card)] px-3.5 py-2.5 text-sm font-semibold">
-            Plans
+            Plans and billing
           </Link>
         }
       />
