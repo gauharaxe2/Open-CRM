@@ -1454,6 +1454,32 @@ function getBillingFrom(workspace: Workspace) {
   };
 }
 
+export async function removeWorkspaceByOwnerEmail(email: string) {
+  return updateDb((db) => {
+    const owner = db.users.find((user) => user.email === email && !user.isSuperAdmin);
+    if (!owner) return { removed: false };
+    const workspaceIds = new Set(
+      db.memberships.filter((member) => member.userId === owner.id).map((member) => member.workspaceId),
+    );
+    const memberIds = new Set(
+      db.memberships.filter((member) => workspaceIds.has(member.workspaceId)).map((member) => member.userId),
+    );
+    db.workspaces = db.workspaces.filter((workspace) => !workspaceIds.has(workspace.id));
+    db.memberships = db.memberships.filter((member) => !workspaceIds.has(member.workspaceId));
+    db.invites = db.invites.filter((invite) => !workspaceIds.has(invite.workspaceId));
+    db.stages = db.stages.filter((stage) => !workspaceIds.has(stage.workspaceId));
+    db.fields = db.fields.filter((field) => !workspaceIds.has(field.workspaceId));
+    db.contacts = db.contacts.filter((contact) => !workspaceIds.has(contact.workspaceId));
+    db.notes = db.notes.filter((note) => !workspaceIds.has(note.workspaceId));
+    db.deals = db.deals.filter((deal) => !workspaceIds.has(deal.workspaceId));
+    db.tasks = db.tasks.filter((task) => !workspaceIds.has(task.workspaceId));
+    db.templates = db.templates.filter((template) => !workspaceIds.has(template.workspaceId));
+    db.activities = db.activities.filter((activity) => !workspaceIds.has(activity.workspaceId));
+    db.users = db.users.filter((user) => user.isSuperAdmin || !memberIds.has(user.id));
+    return { removed: true, email };
+  });
+}
+
 export async function updatePlan(workspaceId: string, patch: { planTier?: PlanTier; planStatus?: PlanStatus }) {
   return updateDb((db) => {
     const workspace = db.workspaces.find((item) => item.id === workspaceId);
