@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { go } from "@/lib/client";
 import { BrandLogo } from "./brand-logo";
 import { ThemeToggle } from "./theme-toggle";
@@ -27,6 +27,11 @@ export function Shell({ session, children }: { session: ClientSession; children:
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const workspace = session.workspace;
+  const pastDue = workspace?.planStatus === "PAST_DUE";
+
+  useEffect(() => {
+    if (pastDue && pathname !== "/settings/plans") go("/settings/plans");
+  }, [pastDue, pathname]);
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -105,6 +110,25 @@ export function Shell({ session, children }: { session: ClientSession; children:
           {workspace?.planStatus === "SUSPENDED" ? (
             <div className="border-b border-[#fecdd3] bg-[#fff1f2] px-4 py-2 text-sm text-[#9f1239]">
               This workspace is suspended. Records stay visible, and changes are paused until a platform admin sets the status back to active.
+            </div>
+          ) : null}
+          {workspace?.planStatus === "TRIAL" ? (
+            <div className="border-b border-[var(--line)] bg-[var(--card)] px-4 py-2 text-sm text-[var(--ink)]">
+              Free trial ends {new Date(workspace.trialEndsAt).toLocaleString()}.{" "}
+              {workspace.paymentMethod ? (
+                <span>
+                  Card on file: {workspace.paymentMethod.brand} ending in {workspace.paymentMethod.last4}.
+                </span>
+              ) : (
+                <Link href="/settings/plans" className="font-semibold text-[#ff4d57]">
+                  Add a payment method
+                </Link>
+              )}
+            </div>
+          ) : null}
+          {pastDue ? (
+            <div className="border-b border-[#fecdd3] bg-[#fff1f2] px-4 py-2 text-sm text-[#9f1239]">
+              The 7-day free trial has ended. Add a payment method to keep making changes.
             </div>
           ) : null}
           <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">{children}</main>

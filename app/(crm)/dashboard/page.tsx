@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { hourInZone, money } from "@/lib/format";
+import { PLANS } from "@/lib/plans";
 import type { Currency } from "@/lib/types";
 import { useSession } from "@/components/session";
 import { useLoad } from "@/components/use-load";
@@ -48,7 +49,7 @@ export default function DashboardPage() {
       <PageHeader
         eyebrow={workspace.industryLabel}
         title={`${hello}, ${session.user.name.split(" ")[0]}`}
-        description={`${workspace.name} · ${workspace.currency} · ${workspace.planTier.toLowerCase()} label, all features open.`}
+        description={`${workspace.name} · ${workspace.currency} · ${PLANS[workspace.planTier].name}.`}
       />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {cards.map((card) => (

@@ -2,7 +2,7 @@
 
 Multi-workspace CRM. Each business gets its own pipeline, contacts, tasks, team, and WhatsApp follow-up. Pakistan and international teams use the same product, with their own currency.
 
-This phase does not use a database and does not charge anyone. Records live in `data/store.json`. Pricing and a hosted database can be added later without changing the screens.
+Records live in `data/store.json`. Workspaces choose Personal ($25/month), Business ($50/month), or Industrial ($100/month). Every workspace gets a 7-day free trial. A payment method can be saved as the card brand, expiry, and last four digits. The full card number is not stored, and no charge is taken until a payment processor is connected.
 
 ## Run
 

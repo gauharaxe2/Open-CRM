@@ -1,9 +1,10 @@
-import { mkdir, readFile, rename, writeFile } from "fs/promises";
+import { mkdir, readFile, rename, stat, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import path from "path";
 import { logActivity } from "./activity";
 import { parseCsv, toCsv } from "./csv";
 import { ensureDeveloperAdmin } from "./developer-admin";
+import { PLANS, billingBlocked, effectiveStatus, normalizeTier, publicPaymentMethod, trialEndsAt } from "./plans";
 import { removeDemoData } from "./remove-demo";
 import { HttpError } from "./errors";
 import { dayKey, money, todayKey } from "./format";
@@ -22,6 +23,7 @@ import type {
   FieldType,
   IndustryTemplate,
   Membership,
+  PaymentMethod,
   PlanStatus,
   PlanTier,
   Priority,
@@ -44,6 +46,16 @@ import type {
 const LOCAL_FILE = path.join(process.cwd(), "data", "store.json");
 
 let cached: Database | null = null;
+let cachedMtime = 0;
+
+async function fileMtime(file: string) {
+  try {
+    return (await stat(file)).mtimeMs;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return 0;
+    throw error;
+  }
+}
 let storeFile: string | null = null;
 
 function isReadOnlyFs(error: unknown) {
@@ -89,10 +101,23 @@ function asArray<T>(value: unknown, name: string): T[] {
   return value as T[];
 }
 
+function migrateWorkspace(workspace: Workspace): Workspace {
+  const createdAt = workspace.createdAt || nowIso();
+  const next: Workspace = {
+    ...workspace,
+    createdAt,
+    planTier: normalizeTier(String(workspace.planTier)),
+    trialEndsAt: workspace.trialEndsAt || trialEndsAt(createdAt),
+    paymentMethod: workspace.paymentMethod ?? null,
+  };
+  next.planStatus = effectiveStatus(next);
+  return next;
+}
+
 function normalize(input: Partial<Database>): Database {
   return {
     users: asArray(input.users, "users"),
-    workspaces: asArray(input.workspaces, "workspaces"),
+    workspaces: asArray<Workspace>(input.workspaces, "workspaces").map(migrateWorkspace),
     memberships: asArray(input.memberships, "memberships"),
     invites: asArray(input.invites, "invites"),
     stages: asArray(input.stages, "stages"),
@@ -114,8 +139,9 @@ async function persist(db: Database) {
 }
 
 async function load() {
-  if (cached) return cached;
   const file = await resolveStoreFile();
+  const mtime = await fileMtime(file);
+  if (cached && mtime === cachedMtime) return cached;
   let db = blank();
   try {
     const raw = await readFile(file, "utf8");
@@ -128,9 +154,11 @@ async function load() {
   removeDemoData(db);
   await ensureDeveloperAdmin(db);
   cached = db;
+  cachedMtime = mtime;
   if (JSON.stringify(db) !== before) {
     try {
       await persist(db);
+      cachedMtime = await fileMtime(file);
     } catch (error) {
       if (!isReadOnlyFs(error)) throw error;
     }
@@ -154,6 +182,7 @@ async function updateDb<T>(fn: (db: Database) => Promise<T> | T) {
     try {
       const result = await fn(db);
       await persist(db);
+      cachedMtime = await fileMtime(await resolveStoreFile());
       return result;
     } catch (error) {
       cached = snapshot;
@@ -229,15 +258,23 @@ function assertAssignee(db: Database, workspaceId: string, assigneeId: string | 
 
 function assertWritable(workspace: Workspace) {
   if (workspace.planStatus === "SUSPENDED") {
-    throw new HttpError(403, "This workspace is suspended. A platform admin can restore it. Nothing is billed.");
+    throw new HttpError(403, "This workspace is suspended. A platform admin can restore it.");
   }
+  if (billingBlocked(workspace)) {
+    throw new HttpError(402, "Your 7-day free trial has ended. Add a payment method on the Plans page to keep making changes.");
+  }
+}
+
+function refreshBilling(workspace: Workspace) {
+  workspace.planStatus = effectiveStatus(workspace);
 }
 
 export async function readSessionContext(userId: string, workspaceId: string | null) {
   return viewDb((db) => {
     const user = db.users.find((item) => item.id === userId);
     if (!user) return null;
-    const workspace = workspaceId ? db.workspaces.find((item) => item.id === workspaceId) ?? null : null;
+    const found = workspaceId ? db.workspaces.find((item) => item.id === workspaceId) ?? null : null;
+    const workspace = found ? { ...found, planStatus: effectiveStatus(found) } : null;
     const membership = workspace
       ? db.memberships.find((item) => item.workspaceId === workspace.id && item.userId === user.id) ?? null
       : null;
@@ -265,6 +302,8 @@ export async function signup(input: {
   industry: IndustryTemplate;
   currency: Currency;
   timezone: string;
+  planTier: PlanTier;
+  paymentMethod?: PaymentMethod | null;
 }) {
   const passwordHash = await hashPassword(input.password);
   return updateDb((db) => {
@@ -286,9 +325,14 @@ export async function signup(input: {
       currency: input.currency,
       timezone: input.timezone,
       ownerId: user.id,
-      planTier: "STARTER",
+      planTier: input.planTier,
       planStatus: "TRIAL",
     });
+    if (input.paymentMethod) {
+      workspace.paymentMethod = input.paymentMethod;
+      refreshBilling(workspace);
+      logActivity(db, workspace.id, `Saved a ${input.paymentMethod.brand} card ending in ${input.paymentMethod.last4}. No charge was made.`);
+    }
     return { user: publicUser(user), workspaceId: workspace.id };
   });
 }
@@ -1262,16 +1306,67 @@ export async function adminOverview() {
   }));
 }
 
+export async function getBilling(workspaceId: string) {
+  return viewDb((db) => {
+    const workspace = db.workspaces.find((item) => item.id === workspaceId);
+    if (!workspace) throw new HttpError(404, "Workspace not found");
+    return {
+      planTier: workspace.planTier,
+      planStatus: effectiveStatus(workspace),
+      trialEndsAt: workspace.trialEndsAt,
+      paymentMethod: publicPaymentMethod(workspace.paymentMethod),
+      plans: PLANS,
+    };
+  });
+}
+
+export async function changeWorkspacePlan(workspaceId: string, role: Role, planTier: PlanTier) {
+  return updateDb((db) => {
+    if (!can(role, "workspace")) throw new HttpError(403, "Only an admin can change the plan");
+    const workspace = db.workspaces.find((item) => item.id === workspaceId);
+    if (!workspace) throw new HttpError(404, "Workspace not found");
+    if (workspace.planStatus === "SUSPENDED") throw new HttpError(403, "This workspace is suspended.");
+    workspace.planTier = planTier;
+    refreshBilling(workspace);
+    logActivity(db, workspaceId, `Changed the workspace plan to ${PLANS[planTier].name}. No charge was made.`);
+    return getBillingFrom(workspace);
+  });
+}
+
+export async function savePaymentMethod(workspaceId: string, role: Role, method: PaymentMethod) {
+  return updateDb((db) => {
+    if (!can(role, "workspace")) throw new HttpError(403, "Only an admin can save a payment method");
+    const workspace = db.workspaces.find((item) => item.id === workspaceId);
+    if (!workspace) throw new HttpError(404, "Workspace not found");
+    if (workspace.planStatus === "SUSPENDED") throw new HttpError(403, "This workspace is suspended.");
+    workspace.paymentMethod = method;
+    refreshBilling(workspace);
+    logActivity(db, workspaceId, `Saved a ${method.brand} card ending in ${method.last4}. No charge was made.`);
+    return getBillingFrom(workspace);
+  });
+}
+
+function getBillingFrom(workspace: Workspace) {
+  return {
+    planTier: workspace.planTier,
+    planStatus: effectiveStatus(workspace),
+    trialEndsAt: workspace.trialEndsAt,
+    paymentMethod: publicPaymentMethod(workspace.paymentMethod),
+    plans: PLANS,
+  };
+}
+
 export async function updatePlan(workspaceId: string, patch: { planTier?: PlanTier; planStatus?: PlanStatus }) {
   return updateDb((db) => {
     const workspace = db.workspaces.find((item) => item.id === workspaceId);
     if (!workspace) throw new HttpError(404, "Workspace not found");
     if (patch.planTier) workspace.planTier = patch.planTier;
-    if (patch.planStatus) workspace.planStatus = patch.planStatus;
+    if (patch.planStatus === "SUSPENDED") workspace.planStatus = "SUSPENDED";
+    else refreshBilling(workspace);
     logActivity(
       db,
       workspaceId,
-      `Platform admin set the plan label to ${workspace.planTier} and the status to ${workspace.planStatus}. No charge was made.`,
+      `Platform admin set the plan to ${workspace.planTier} and the status to ${workspace.planStatus}. No charge was made.`,
     );
     return workspace;
   });

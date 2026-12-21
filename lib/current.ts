@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { COOKIE_NAME, verifyToken } from "./session-token";
 import { readSessionContext } from "./store";
+import { effectiveStatus, publicPaymentMethod } from "./plans";
 import { INDUSTRIES } from "./templates";
 import type { ClientSession } from "./types";
 
@@ -27,7 +28,9 @@ export async function getClientSession(): Promise<ClientSession | null> {
           currency: ctx.workspace.currency,
           timezone: ctx.workspace.timezone,
           planTier: ctx.workspace.planTier,
-          planStatus: ctx.workspace.planStatus,
+          planStatus: effectiveStatus(ctx.workspace),
+          trialEndsAt: ctx.workspace.trialEndsAt,
+          paymentMethod: publicPaymentMethod(ctx.workspace.paymentMethod),
         }
       : null,
     role: ctx.membership?.role ?? null,
