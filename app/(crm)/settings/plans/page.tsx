@@ -35,17 +35,17 @@ export default function PlansPage() {
           </Link>
         }
       />
-      <p className="mb-4 text-sm text-[#a3a3a3]">
+      <p className="mb-4 text-sm text-[var(--muted)]">
         This workspace is marked {workspace.planTier.toLowerCase()} and {workspace.planStatus.toLowerCase()}. The label does not lock any feature.
       </p>
       <div className="grid gap-3 md:grid-cols-3">
         {TIERS.map((tier) => (
           <Card key={tier.name}>
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-[#f5f5f5]">{tier.name}</h2>
+              <h2 className="text-lg font-semibold text-[var(--ink)]">{tier.name}</h2>
               <Badge tone="gold">Pricing coming soon</Badge>
             </div>
-            <p className="mt-3 text-sm text-[#a3a3a3]">{tier.fit}</p>
+            <p className="mt-3 text-sm text-[var(--muted)]">{tier.fit}</p>
           </Card>
         ))}
       </div>

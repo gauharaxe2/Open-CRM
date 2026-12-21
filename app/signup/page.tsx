@@ -7,6 +7,7 @@ import { TIMEZONES } from "@/lib/format";
 import { INDUSTRY_ORDER, INDUSTRIES } from "@/lib/templates";
 import { CURRENCIES, type Currency, type IndustryTemplate } from "@/lib/types";
 import { BrandLogo } from "@/components/brand-logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button, ErrorNote, Field, Select, TextInput } from "@/components/ui";
 
 export default function SignupPage() {
@@ -37,18 +38,24 @@ export default function SignupPage() {
   }
 
   return (
+    <div>
+      <header className="bg-black text-white">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-5">
+          <Link href="/" className="inline-flex items-center gap-3 text-white">
+            <BrandLogo size={96} />
+            <span>
+              <span className="block text-sm font-semibold leading-tight">Open-CRM</span>
+              <span className="block text-xs text-slate-400">by Axe&apos;s Era Enterprises</span>
+            </span>
+          </Link>
+          <ThemeToggle tone="header" />
+        </div>
+      </header>
     <div className="mx-auto max-w-3xl px-4 py-10">
-      <Link href="/" className="inline-flex items-center gap-3 text-[#f5f5f5]">
-        <BrandLogo size={96} />
-        <span>
-          <span className="block text-sm font-semibold leading-tight">Open-CRM</span>
-          <span className="block text-xs text-[#a3a3a3]">by Axe&apos;s Era Enterprises</span>
-        </span>
-      </Link>
-      <h1 className="mt-4 text-3xl font-semibold text-[#f5f5f5]">Create a workspace</h1>
-      <p className="mt-2 text-sm text-[#a3a3a3]">
+      <h1 className="text-3xl font-semibold text-[var(--ink)]">Create a workspace</h1>
+      <p className="mt-2 text-sm text-[var(--muted)]">
         The industry you pick sets the first pipeline, contact fields, and WhatsApp templates. You can edit all of them afterwards. Already have an account?{" "}
-        <Link href="/login" className="font-semibold text-[#f5f5f5]">Sign in</Link>
+        <Link href="/login" className="font-semibold text-[var(--ink)]">Sign in</Link>
       </p>
       <form className="mt-6 space-y-5" onSubmit={(event) => void submit(event)}>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -88,10 +95,10 @@ export default function SignupPage() {
                 key={id}
                 aria-pressed={industry === id}
                 onClick={() => setIndustry(id)}
-                className={`rounded-2xl border p-3 text-left ${industry === id ? "border-[#e11d2e] bg-[#2a1014]" : "border-[#2c2c2c] bg-[#141414]"}`}
+                className={`rounded-2xl border p-3 text-left ${industry === id ? "border-[#e11d2e] bg-[var(--accent-soft)]" : "border-[var(--line)] bg-[var(--card)]"}`}
               >
                 <span className="block text-sm font-semibold">{INDUSTRIES[id].label}</span>
-                <span className="mt-1 block text-xs text-[#a3a3a3]">{INDUSTRIES[id].blurb}</span>
+                <span className="mt-1 block text-xs text-[var(--muted)]">{INDUSTRIES[id].blurb}</span>
               </button>
             ))}
           </div>
@@ -101,6 +108,7 @@ export default function SignupPage() {
           {pending ? "Creating…" : "Create workspace"}
         </Button>
       </form>
+    </div>
     </div>
   );
 }

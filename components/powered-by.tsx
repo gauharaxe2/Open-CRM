@@ -1,7 +1,7 @@
 export function PoweredBy() {
   return (
-    <p className="fixed right-3 bottom-3 z-50 text-xs text-[#a3a3a3]">
-      <span className="inline-flex items-center gap-2 rounded-full border border-[#2c2c2c] bg-[#161616]/95 py-1 pr-1 pl-3 shadow-sm">
+    <p className="fixed right-3 bottom-3 z-50 text-xs text-[var(--muted)]">
+      <span className="inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--card)]/95 py-1 pr-1 pl-3 shadow-sm">
         Powered by:
         <a
           href="https://www.gauharaxe.org"

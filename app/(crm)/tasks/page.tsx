@@ -78,7 +78,7 @@ export default function TasksPage() {
           <button
             key={item}
             onClick={() => setFilter(item)}
-            className={`rounded-full px-3 py-1.5 text-sm font-semibold capitalize ${filter === item ? "bg-[#e11d2e] text-white" : "bg-[#141414] text-[#f4f4f4]"}`}
+            className={`rounded-full px-3 py-1.5 text-sm font-semibold capitalize ${filter === item ? "bg-[#e11d2e] text-white" : "bg-[var(--card)] text-[var(--ink)]"}`}
           >
             {item} · {counts[item]}
           </button>
@@ -86,12 +86,12 @@ export default function TasksPage() {
       </div>
       <ul className="space-y-2">
         {rows.map((task) => (
-          <li key={task.id} className="flex flex-col gap-3 rounded-2xl border border-[#2c2c2c] bg-[#141414] p-4 sm:flex-row sm:items-center sm:justify-between">
+          <li key={task.id} className="flex flex-col gap-3 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 sm:flex-row sm:items-center sm:justify-between">
             <label className="flex items-start gap-3">
               <input type="checkbox" className="mt-1" checked={task.status === "DONE"} onChange={() => void toggle(task)} aria-label={`Complete ${task.title}`} />
               <span>
                 <span className="block font-semibold">{task.title}</span>
-                <span className="text-xs text-[#a3a3a3]">
+                <span className="text-xs text-[var(--muted)]">
                   {formatWhen(task.dueAt, data.timezone)}
                   {task.contactName ? ` · ${task.contactName}` : ""}
                   {task.dealTitle ? ` · ${task.dealTitle}` : ""}
@@ -115,7 +115,7 @@ export default function TasksPage() {
             </div>
           </li>
         ))}
-        {rows.length === 0 ? <li className="text-sm text-[#a3a3a3]">Nothing in {filter}.</li> : null}
+        {rows.length === 0 ? <li className="text-sm text-[var(--muted)]">Nothing in {filter}.</li> : null}
       </ul>
       <TaskModal
         open={open || Boolean(editing)}

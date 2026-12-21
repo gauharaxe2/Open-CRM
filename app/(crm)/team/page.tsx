@@ -71,12 +71,12 @@ export default function TeamPage() {
       <ErrorNote message={formError} />
       {notice ? <p className="mb-3 text-sm text-[#4ade80]">{notice}</p> : null}
       <Card>
-        <ul className="divide-y divide-[#242424]">
+        <ul className="divide-y divide-[var(--line)]">
           {data.members.map((member) => (
             <li key={member.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="font-semibold">{member.name}</p>
-                <p className="text-xs text-[#a3a3a3]">{member.email}</p>
+                <p className="text-xs text-[var(--muted)]">{member.email}</p>
               </div>
               {manage ? (
                 <div className="flex items-center gap-2">
@@ -147,7 +147,7 @@ export default function TeamPage() {
               </Button>
             </form>
             {link ? (
-              <p className="mt-3 break-all rounded-xl bg-[#1a1a1a] p-3 text-sm">
+              <p className="mt-3 break-all rounded-xl bg-[var(--raised)] p-3 text-sm">
                 {link}
                 <button className="mt-2 block font-semibold" onClick={() => void navigator.clipboard.writeText(link)}>
                   Copy link

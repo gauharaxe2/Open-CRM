@@ -67,7 +67,7 @@ export default function PipelinePage() {
           return (
             <section
               key={stage.id}
-              className="w-[280px] shrink-0 rounded-2xl border border-[#2c2c2c] bg-[#1a1a1a]"
+              className="w-[280px] shrink-0 rounded-2xl border border-[var(--line)] bg-[var(--raised)]"
               onDragOver={(event) => event.preventDefault()}
               onDrop={(event) => {
                 event.preventDefault();
@@ -76,16 +76,16 @@ export default function PipelinePage() {
                 setDragging(null);
               }}
             >
-              <header className="border-b border-[#2c2c2c] px-3 py-3" style={{ borderTop: `3px solid ${stage.color}` }}>
+              <header className="border-b border-[var(--line)] px-3 py-3" style={{ borderTop: `3px solid ${stage.color}` }}>
                 <div className="flex items-center justify-between">
                   <h2 className="text-sm font-semibold">{stage.name}</h2>
-                  <span className="text-xs text-[#a3a3a3]">{cards.length}</span>
+                  <span className="text-xs text-[var(--muted)]">{cards.length}</span>
                 </div>
-                <p className="mt-1 text-sm font-semibold tabular-nums text-[#f5f5f5]">{money(total, data.currency)}</p>
+                <p className="mt-1 text-sm font-semibold tabular-nums text-[var(--ink)]">{money(total, data.currency)}</p>
               </header>
               <div className="space-y-2 p-2">
                 {cards.map((deal) => (
-                  <article key={deal.id} className="rounded-xl border border-[#2c2c2c] bg-[#141414] p-3 shadow-sm">
+                  <article key={deal.id} className="rounded-xl border border-[var(--line)] bg-[var(--card)] p-3 shadow-sm">
                     <div
                       draggable
                       onDragStart={(event) => {
@@ -96,14 +96,14 @@ export default function PipelinePage() {
                       className="cursor-grab"
                     >
                       <h3 className="text-sm font-semibold">{deal.title}</h3>
-                      <p className="text-xs text-[#a3a3a3]">{deal.contactName}</p>
+                      <p className="text-xs text-[var(--muted)]">{deal.contactName}</p>
                       <p className="mt-1 text-sm tabular-nums">{money(deal.amount, data.currency)}</p>
-                      <p className="text-xs text-[#a3a3a3]">{deal.assigneeName || "Unassigned"}</p>
+                      <p className="text-xs text-[var(--muted)]">{deal.assigneeName || "Unassigned"}</p>
                     </div>
-                    <label className="mt-2 block text-xs text-[#a3a3a3]">
+                    <label className="mt-2 block text-xs text-[var(--muted)]">
                       Move to
                       <select
-                        className="mt-1 w-full rounded-lg border border-[#333333] bg-[#141414] px-2 py-1.5 text-sm"
+                        className="mt-1 w-full rounded-lg border border-[var(--line-strong)] bg-[var(--card)] px-2 py-1.5 text-sm"
                         aria-label={`Move ${deal.title} to another stage`}
                         value={deal.stageId}
                         onChange={(event) => void move(deal.id, event.target.value)}
@@ -120,7 +120,7 @@ export default function PipelinePage() {
                     </button>
                   </article>
                 ))}
-                {cards.length === 0 ? <p className="px-1 py-4 text-center text-xs text-[#a3a3a3]">No deals</p> : null}
+                {cards.length === 0 ? <p className="px-1 py-4 text-center text-xs text-[var(--muted)]">No deals</p> : null}
               </div>
             </section>
           );

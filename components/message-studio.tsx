@@ -157,13 +157,13 @@ export function MessageStudio({
             Open WhatsApp
           </a>
         ) : (
-          <span className="self-center text-xs text-[#a3a3a3]">Add a phone number with a country code to open WhatsApp.</span>
+          <span className="self-center text-xs text-[var(--muted)]">Add a phone number with a country code to open WhatsApp.</span>
         )}
       </div>
       {source ? (
-        <p className="text-xs text-[#a3a3a3]">{source === "openai" ? "Drafted with OpenAI." : "Drafted from the built-in templates. Add OPENAI_API_KEY later if you want model drafts."}</p>
+        <p className="text-xs text-[var(--muted)]">{source === "openai" ? "Drafted with OpenAI." : "Drafted from the built-in templates. Add OPENAI_API_KEY later if you want model drafts."}</p>
       ) : (
-        <p className="text-xs text-[#a3a3a3]">Placeholders: {"{{name}}"}, {"{{company}}"}, {"{{deal}}"}, {"{{amount}}"}.</p>
+        <p className="text-xs text-[var(--muted)]">Placeholders: {"{{name}}"}, {"{{company}}"}, {"{{deal}}"}, {"{{amount}}"}.</p>
       )}
     </div>
   );
