@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { go } from "@/lib/client";
 import { BrandLogo } from "./brand-logo";
 import { ThemeToggle } from "./theme-toggle";
+import { InstallButton } from "./install-button";
 import { SessionProvider } from "./session";
 import type { ClientSession } from "@/lib/types";
 
@@ -107,8 +108,9 @@ export function Shell({ session, children }: { session: ClientSession; children:
       <div className="border-t border-white/10 p-4">
         <p className="truncate text-sm font-medium text-white">{session.user.name}</p>
         <p className="truncate text-xs text-slate-400">{session.role}</p>
-        <div className="mt-3">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <ThemeToggle tone="header" />
+          <InstallButton tone="header" />
         </div>
         <button className="mt-3 text-sm text-slate-300 hover:text-white" onClick={() => void logout()}>
           Sign out
@@ -133,7 +135,10 @@ export function Shell({ session, children }: { session: ClientSession; children:
               Menu
             </button>
             <p className="truncate text-sm font-semibold">{workspace?.name}</p>
-            <ThemeToggle tone="header" />
+            <div className="flex items-center gap-2">
+              <InstallButton tone="header" />
+              <ThemeToggle tone="header" />
+            </div>
           </header>
           {workspace?.planStatus === "SUSPENDED" ? (
             <div className="border-b border-[#fecdd3] bg-[#fff1f2] px-4 py-2 text-sm text-[#9f1239]">

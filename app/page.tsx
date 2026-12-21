@@ -3,6 +3,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { INDUSTRY_ORDER, INDUSTRIES } from "@/lib/templates";
 import { PlanPicker } from "@/components/plan-picker";
+import { InstallButton } from "@/components/install-button";
 
 const features = [
   { title: "Separate workspaces", body: "Every business keeps its own contacts, pipeline, tasks, and team. One login never sees another workspace." },
@@ -25,6 +26,7 @@ export default function HomePage() {
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <ThemeToggle tone="header" />
+          <InstallButton tone="header" />
           <Link href="/login" className="hidden whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold text-white sm:inline">
             Sign in
           </Link>
