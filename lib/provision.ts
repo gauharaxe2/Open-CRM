@@ -44,6 +44,10 @@ export function provisionWorkspace(
     planStatus: input.planStatus,
     trialEndsAt: trialEndsAt(createdAt),
     paymentMethod: null,
+    paidUntil: null,
+    safepayReference: null,
+    safepaySubscriptionId: null,
+    subscriptionStatus: null,
     createdAt,
   };
   db.workspaces.push(workspace);

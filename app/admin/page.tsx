@@ -53,7 +53,7 @@ export default function AdminPage() {
 
   return (
     <div>
-      <PageHeader eyebrow="Super admin" title="All workspaces" description="Change a workspace plan or pause it. Saving a payment method does not charge the card." />
+      <PageHeader eyebrow="Super admin" title="All workspaces" description="Change a workspace plan or pause it. Client payments are collected by Safepay." />
       <div className="mb-6 grid gap-3 sm:grid-cols-4">
         {cards.map(([label, value]) => (
           <div key={label} className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4">
