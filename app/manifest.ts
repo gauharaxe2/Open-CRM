@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Open-CRM",
-    short_name: "Open-CRM",
+    name: "crm spaxe",
+    short_name: "crm spaxe",
     description: "Multi-workspace CRM for Pakistan and international teams.",
     start_url: "/",
     scope: "/",

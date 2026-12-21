@@ -13,12 +13,12 @@ const urdu = Noto_Sans_Arabic({
 });
 
 export const metadata: Metadata = {
-  title: "Open-CRM",
+  title: "crm spaxe",
   description: "Multi-workspace CRM for Pakistan and international teams.",
-  applicationName: "Open-CRM",
+  applicationName: "crm spaxe",
   appleWebApp: {
     capable: true,
-    title: "Open-CRM",
+    title: "crm spaxe",
     statusBarStyle: "black-translucent",
   },
   icons: {

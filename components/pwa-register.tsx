@@ -61,7 +61,7 @@ export function PwaRegister() {
 
   return (
     <div className="fixed bottom-14 left-3 z-50 max-w-[min(22rem,calc(100vw-1.5rem))] rounded-2xl border border-[var(--line)] bg-[var(--card)] p-3 shadow-lg">
-      <p className="text-sm font-semibold text-[var(--ink)]">Install Open-CRM</p>
+      <p className="text-sm font-semibold text-[var(--ink)]">Install crm spaxe</p>
       {iosHint ? (
         <p className="mt-1 text-xs text-[var(--muted)]">On iPhone or iPad, tap Share, then Add to Home Screen.</p>
       ) : (

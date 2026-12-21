@@ -68,7 +68,7 @@ export function Shell({ session, children }: { session: ClientSession; children:
         <Link href="/dashboard" onClick={() => setOpen(false)} className="flex items-center gap-3">
           <BrandLogo size={88} />
           <span>
-            <span className="block text-sm font-semibold leading-tight text-white">Open-CRM</span>
+            <span className="block text-sm font-semibold leading-tight text-white">crm spaxe</span>
             <span className="block text-[11px] leading-snug text-[#e11d2e]">by Axe&apos;s Era Enterprises</span>
           </span>
         </Link>

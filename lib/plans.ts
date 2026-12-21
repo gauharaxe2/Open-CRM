@@ -206,7 +206,7 @@ export const PLANS: Record<PlanTier, PlanDefinition> = {
     name: "Industrial Ultimate",
     shortName: "Ultimate",
     priceUsd: 230,
-    fit: "Agencies that want unlimited workspace capacity and every Open-CRM feature.",
+    fit: "Agencies that want unlimited workspace capacity and every crm spaxe feature.",
     recommended: false,
     limits: {
       seats: UNLIMITED,

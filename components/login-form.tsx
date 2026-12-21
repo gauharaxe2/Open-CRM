@@ -4,15 +4,22 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { BrandLogo } from "./brand-logo";
+import { GoogleButton } from "./google-button";
 import { ThemeToggle } from "./theme-toggle";
 import { api, go } from "@/lib/client";
 import { Button, ErrorNote, Field, TextInput } from "./ui";
+
+const GOOGLE_ERRORS: Record<string, string> = {
+  "google-unconfigured": "Google sign-in is not configured yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.",
+  "google-state": "Google sign-in expired. Try Continue with Google again.",
+  "google-failed": "Google could not finish sign-in. Try again.",
+};
 
 export function LoginForm() {
   const params = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(GOOGLE_ERRORS[params.get("error") || ""] || "");
   const [pending, setPending] = useState(false);
 
   async function submit(event: React.FormEvent) {
@@ -37,7 +44,7 @@ export function LoginForm() {
       <div className="flex items-center gap-3">
         <BrandLogo size={72} />
         <div>
-          <p className="text-sm font-semibold text-white">Open-CRM</p>
+          <p className="text-sm font-semibold text-white">crm spaxe</p>
           <p className="text-xs text-slate-400">by Axe&apos;s Era Enterprises</p>
         </div>
       </div>
@@ -47,7 +54,7 @@ export function LoginForm() {
       <section className="hidden bg-[#050505] text-white lg:flex lg:flex-col lg:justify-between lg:p-12">
         <div>
           <BrandLogo size={180} />
-          <p className="mt-3 text-sm font-semibold text-[#e11d2e]">Open-CRM</p>
+          <p className="mt-3 text-sm font-semibold text-[#e11d2e]">crm spaxe</p>
           <p className="mt-1 text-xs text-slate-400">by Axe&apos;s Era Enterprises</p>
           <h1 className="mt-6 max-w-md text-4xl font-semibold tracking-tight">One product for a Multan desk and a New York desk.</h1>
           <p className="mt-4 max-w-md text-slate-300">Each workspace keeps its own pipeline, currency, and team.</p>
@@ -62,7 +69,11 @@ export function LoginForm() {
           <p className="mt-1 text-sm text-[var(--muted)]">
             New business? <Link href="/signup" className="font-semibold text-[var(--ink)]">Create a workspace</Link>
           </p>
-          <form className="mt-6 space-y-4" onSubmit={(event) => void submit(event)}>
+          <div className="mt-6">
+            <GoogleButton />
+          </div>
+          <p className="mt-4 text-center text-xs uppercase tracking-wide text-[var(--muted)]">or use email</p>
+          <form className="mt-4 space-y-4" onSubmit={(event) => void submit(event)}>
             <Field label="Email">
               <TextInput type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required />
             </Field>

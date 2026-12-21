@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, go } from "@/lib/client";
 import { TIMEZONES } from "@/lib/format";
 import { INDUSTRY_ORDER, INDUSTRIES } from "@/lib/templates";
 import { PlanPicker } from "@/components/plan-picker";
 import { CURRENCIES, type Currency, type IndustryTemplate, type PlanTier } from "@/lib/types";
 import { BrandLogo } from "@/components/brand-logo";
+import { GoogleButton } from "@/components/google-button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button, ErrorNote, Field, Select, TextInput } from "@/components/ui";
 
@@ -22,13 +23,32 @@ export default function SignupPage() {
   const [planTier, setPlanTier] = useState<PlanTier>("PERSONAL_STARTER");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [googleSignup, setGoogleSignup] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !new URLSearchParams(window.location.search).has("google")) return;
+    let active = true;
+    void api<{ email: string; name: string }>("/api/auth/google/pending")
+      .then((profile) => {
+        if (!active) return;
+        setGoogleSignup(true);
+        setEmail(profile.email);
+        setName(profile.name);
+      })
+      .catch((err) => {
+        if (active) setError(err instanceof Error ? err.message : "Google sign-in expired");
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setPending(true);
     setError("");
     try {
-      const result = await api<{ redirect: string }>("/api/auth/signup", {
+      const result = await api<{ redirect: string }>(googleSignup ? "/api/auth/google/complete" : "/api/auth/signup", {
         method: "POST",
         body: JSON.stringify({
           name,
@@ -55,7 +75,7 @@ export default function SignupPage() {
           <Link href="/" className="inline-flex items-center gap-3 text-white">
             <BrandLogo size={96} />
             <span>
-              <span className="block text-sm font-semibold leading-tight">Open-CRM</span>
+              <span className="block text-sm font-semibold leading-tight">crm spaxe</span>
               <span className="block text-xs text-slate-400">by Axe&apos;s Era Enterprises</span>
             </span>
           </Link>
@@ -68,17 +88,27 @@ export default function SignupPage() {
         Every workspace gets 7 days free. The industry you pick sets the first pipeline, contact fields, and WhatsApp templates. You can edit all of them afterwards. Already have an account?{" "}
         <Link href="/login" className="font-semibold text-[var(--ink)]">Sign in</Link>
       </p>
+      {!googleSignup ? (
+        <div className="mt-6 max-w-md">
+          <GoogleButton label="Sign up with Google" />
+          <p className="mt-4 text-center text-xs uppercase tracking-wide text-[var(--muted)]">or create with email</p>
+        </div>
+      ) : (
+        <p className="mt-4 text-sm text-[var(--muted)]">Signed in with Google as {email}. Finish the workspace details below.</p>
+      )}
       <form className="mt-6 space-y-5" onSubmit={(event) => void submit(event)}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Your name">
             <TextInput value={name} onChange={(event) => setName(event.target.value)} required />
           </Field>
           <Field label="Work email">
-            <TextInput type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
+            <TextInput type="email" value={email} onChange={(event) => setEmail(event.target.value)} required readOnly={googleSignup} />
           </Field>
-          <Field label="Password" hint="At least 8 characters">
-            <TextInput type="password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={8} />
-          </Field>
+          {!googleSignup ? (
+            <Field label="Password" hint="At least 8 characters">
+              <TextInput type="password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={8} />
+            </Field>
+          ) : null}
           <Field label="Workspace name">
             <TextInput value={workspaceName} onChange={(event) => setWorkspaceName(event.target.value)} required />
           </Field>

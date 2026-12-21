@@ -5,7 +5,7 @@ import { get, put } from "@vercel/blob";
 import { firebaseConfigured, getAdminFirestore } from "./firebase";
 import { normalizeTier, trialEndsAt } from "./plans";
 import { nowIso } from "./ids";
-import type { Database, PlanTier, Workspace } from "./types";
+import type { Database, PlanTier, User, Workspace } from "./types";
 
 const LOCAL_FILE = path.join(process.cwd(), "data", "store.json");
 const BLOB_PATH = "opencrm/store.json";
@@ -100,7 +100,7 @@ export function blank(): Database {
 
 function asArray<T>(value: unknown, name: string): T[] {
   if (value == null) return [];
-  if (!Array.isArray(value)) throw new Error(`The Open-CRM store has an invalid ${name} list`);
+  if (!Array.isArray(value)) throw new Error(`The crm spaxe store has an invalid ${name} list`);
   return value as T[];
 }
 
@@ -124,7 +124,7 @@ function migrateWorkspace(workspace: Workspace): Workspace {
 
 export function normalize(input: Partial<Database> & { revision?: number }): Database {
   return {
-    users: asArray(input.users, "users"),
+    users: asArray<User>(input.users, "users").map((user) => ({ ...user, googleSub: user.googleSub ?? null })),
     workspaces: asArray<Workspace>(input.workspaces, "workspaces").map(migrateWorkspace),
     memberships: asArray(input.memberships, "memberships"),
     invites: asArray(input.invites, "invites"),
@@ -369,7 +369,7 @@ export async function readStore(): Promise<{ db: Database; revision: number }> {
 
 export async function writeStore(db: Database, expectedRevision: number, previous: Database) {
   if (!hasRecords(db) && hasRecords(previous)) {
-    throw new Error("Refusing to overwrite a populated Open-CRM store with an empty snapshot.");
+    throw new Error("Refusing to overwrite a populated crm spaxe store with an empty snapshot.");
   }
   const backend = storeBackend();
   if (backend === "firestore") {

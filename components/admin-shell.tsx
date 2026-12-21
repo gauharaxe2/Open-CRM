@@ -20,7 +20,7 @@ export function AdminShell({ session, children }: { session: ClientSession; chil
             <BrandLogo size={80} />
             <div>
               <p className="text-xs uppercase tracking-[0.16em] text-[#e11d2e]">Platform</p>
-              <p className="text-lg font-semibold">Open-CRM admin</p>
+              <p className="text-lg font-semibold">crm spaxe admin</p>
             </div>
           </div>
           <div className="flex items-center gap-4 text-sm">

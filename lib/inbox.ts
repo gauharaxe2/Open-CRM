@@ -296,7 +296,7 @@ async function deliverOutbound(db: Database, conversation: Conversation, body: s
         await sendMetaText({ pageAccessToken: token, recipientId: conversation.externalThreadId, body });
       }
     } else if (conversation.channel === "email" && contact?.email && emailConfigured()) {
-      await sendMail({ to: contact.email, subject: conversation.subject || "Message from Open-CRM", text: body });
+      await sendMail({ to: contact.email, subject: conversation.subject || "Message from crm spaxe", text: body });
     }
   } catch (error) {
     console.error(error);
@@ -967,7 +967,7 @@ export async function getPaymentLink(id: string) {
     const link = db.paymentLinks.find((item) => item.id === id);
     if (!link) throw new HttpError(404, "Payment link not found");
     const workspace = db.workspaces.find((item) => item.id === link.workspaceId);
-    return { link, workspaceName: workspace?.name ?? "Open-CRM", paymentUrl: db.inboxSettings.find((item) => item.workspaceId === link.workspaceId)?.paymentUrl ?? "" };
+    return { link, workspaceName: workspace?.name ?? "crm spaxe", paymentUrl: db.inboxSettings.find((item) => item.workspaceId === link.workspaceId)?.paymentUrl ?? "" };
   });
 }
 

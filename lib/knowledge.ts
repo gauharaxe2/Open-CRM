@@ -47,7 +47,7 @@ export async function fetchWebsiteText(rawUrl: string) {
     const response = await fetch(parsed.toString(), {
       signal: controller.signal,
       redirect: "follow",
-      headers: { "User-Agent": "Open-CRM Knowledge Fetcher" },
+      headers: { "User-Agent": "crm spaxe Knowledge Fetcher" },
     });
     if (!response.ok) throw new HttpError(400, `The website returned ${response.status}`);
     const contentType = response.headers.get("content-type") || "";

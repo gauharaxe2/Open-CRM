@@ -1,15 +1,15 @@
-# Open-CRM
+# crm spaxe
 
 Multi-workspace CRM for Pakistan and international teams. Each business gets its own pipeline, contacts, tasks, team, and WhatsApp follow-up, with PKR, USD, GBP, or AED.
 
 The live app is at https://open-crm-nine-phi.vercel.app.
 
-On Chrome, Edge, and Android, Open-CRM can be installed from the browser. After the app is installable, the address bar shows an install icon. iPhone and iPad use Share → Add to Home Screen.
+On Chrome, Edge, and Android, crm spaxe can be installed from the browser. After the app is installable, the address bar shows an install icon. iPhone and iPad use Share → Add to Home Screen.
 
 ## Architecture
 
 - Next.js 16, React 19, Tailwind 4, and TypeScript.
-- Email/password sessions signed with `SESSION_SECRET`. Roles are `OWNER`, `ADMIN`, `MANAGER`, and `AGENT`. The platform admin uses `/admin`.
+- Email/password sessions signed with `SESSION_SECRET`, plus Google sign-in when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set. Roles are `OWNER`, `ADMIN`, `MANAGER`, and `AGENT`. The platform admin uses `/admin`.
 - Records live in Google Cloud Firestore when Firebase Admin credentials are set: project `open-crm-axe`, database `opencrm` in `me-central1`. Collections match the CRM records (`users`, `workspaces`, `contacts`, and the rest). Writes use document updates and a revision check so concurrent workspace requests do not overwrite each other.
 - If Firebase is not configured, the app falls back to the private Vercel Blob object `opencrm/store.json`, then to `data/store.json` locally. The fallback keeps a backup copy and refuses to replace a populated store with an empty snapshot.
 - Client Firestore access stays closed. The server uses the Admin SDK.
@@ -51,6 +51,7 @@ Sign in with an account you created, or create a workspace from the signup page.
 See `.env.example` for every variable.
 
 - `SESSION_SECRET` is required in production (`NODE_ENV=production` or `VERCEL_ENV=production`). Local development can omit it.
+- Google sign-in uses `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. In Google Cloud Console, add the authorized redirect URI `{APP_URL}/api/auth/google/callback`. A first-time Google user finishes workspace setup on `/signup`. An existing email is linked and signed in.
 - Safepay needs `SAFEPAY_SECRET_KEY`, `SAFEPAY_WEBHOOK_SECRET`, and `SAFEPAY_ENV` (`sandbox` or `production`). `SAFEPAY_API_KEY` is the public key. Register `https://your-domain/api/billing/safepay/webhook` in the Safepay dashboard under Developers → Endpoints, and subscribe to `payment.succeeded`, `payment.failed`, and the `subscription.*` events.
 - Firestore needs `FIREBASE_SERVICE_ACCOUNT_JSON`, or `FIREBASE_PROJECT_ID` + `FIREBASE_CLIENT_EMAIL` + `FIREBASE_PRIVATE_KEY`. Optional: `FIRESTORE_DATABASE_ID` (default `opencrm`).
 - On Vercel, set `BLOB_READ_WRITE_TOKEN` if Firestore is not configured yet.
