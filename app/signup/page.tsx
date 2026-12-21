@@ -6,6 +6,7 @@ import { api, go } from "@/lib/client";
 import { TIMEZONES } from "@/lib/format";
 import { INDUSTRY_ORDER, INDUSTRIES } from "@/lib/templates";
 import { PLANS } from "@/lib/plans";
+import { PlanLimitList } from "@/components/usage-meters";
 import { CURRENCIES, PLAN_TIERS, type Currency, type IndustryTemplate, type PlanTier } from "@/lib/types";
 import { BrandLogo } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -128,6 +129,7 @@ export default function SignupPage() {
                 <span className="block text-sm font-semibold">{PLANS[tier].name}</span>
                 <span className="mt-1 block text-sm text-[var(--ink)]">${PLANS[tier].priceUsd}/month</span>
                 <span className="mt-1 block text-xs text-[var(--muted)]">{PLANS[tier].fit}</span>
+                <PlanLimitList tier={tier} />
               </button>
             ))}
           </div>

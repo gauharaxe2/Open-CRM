@@ -4,6 +4,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { PLANS } from "@/lib/plans";
 import { PLAN_TIERS } from "@/lib/types";
 import { INDUSTRY_ORDER, INDUSTRIES } from "@/lib/templates";
+import { PlanLimitList } from "@/components/usage-meters";
 
 const features = [
   { title: "Separate workspaces", body: "Every business keeps its own contacts, pipeline, tasks, and team. One login never sees another workspace." },
@@ -75,6 +76,7 @@ export default function HomePage() {
                   <span className="text-sm font-medium text-[var(--muted)]">/month</span>
                 </p>
                 <p className="mt-2 text-sm text-[var(--muted)]">{PLANS[tier].fit}</p>
+                <PlanLimitList tier={tier} />
               </article>
             ))}
           </div>

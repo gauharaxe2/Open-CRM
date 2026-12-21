@@ -7,8 +7,25 @@ export type SessionPayload = {
   exp: number;
 };
 
+const DEV_SESSION_SECRET = "opencrm-dev-only-session-secret";
+
+export function isProductionRuntime() {
+  return process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production";
+}
+
+export function sessionSecretConfigured() {
+  return Boolean(process.env.SESSION_SECRET?.trim());
+}
+
 function secret() {
-  return process.env.SESSION_SECRET || "opencrm-dev-only-session-secret";
+  const value = process.env.SESSION_SECRET?.trim();
+  if (value) return value;
+  if (isProductionRuntime()) {
+    throw new Error(
+      "SESSION_SECRET is missing. Set a long random SESSION_SECRET in the production environment before serving requests.",
+    );
+  }
+  return DEV_SESSION_SECRET;
 }
 
 function bytesToB64url(bytes: Uint8Array) {

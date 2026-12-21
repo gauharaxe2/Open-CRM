@@ -50,7 +50,7 @@ export function LoginForm() {
           <p className="mt-3 text-sm font-semibold text-[#e11d2e]">Open-CRM</p>
           <p className="mt-1 text-xs text-slate-400">by Axe&apos;s Era Enterprises</p>
           <h1 className="mt-6 max-w-md text-4xl font-semibold tracking-tight">One product for a Multan desk and a New York desk.</h1>
-          <p className="mt-4 max-w-md text-slate-300">Each workspace keeps its own pipeline, currency, and team. No database to configure.</p>
+          <p className="mt-4 max-w-md text-slate-300">Each workspace keeps its own pipeline, currency, and team.</p>
         </div>
       </section>
       <section className="flex items-center justify-center px-4 py-10">
@@ -74,6 +74,11 @@ export function LoginForm() {
               {pending ? "Signing in…" : "Sign in"}
             </Button>
           </form>
+          <p className="mt-4 text-sm">
+            <Link href="/forgot-password" className="font-semibold text-[var(--ink)]">
+              Forgot password?
+            </Link>
+          </p>
         </div>
       </section>
     </div>
