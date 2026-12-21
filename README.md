@@ -3,6 +3,7 @@
 Multi-workspace CRM. Each business gets its own pipeline, contacts, tasks, team, and WhatsApp follow-up. Pakistan and international teams use the same product, with their own currency.
 
 Records live in `data/store.json`. Workspaces choose Personal ($25/month), Business ($50/month), or Industrial ($100/month). Every workspace gets a 7-day free trial. After that, the monthly fee is paid on Safepay checkout and settles to the Safepay merchant account. Card details are entered on Safepay.
+The app still keeps its records in `data/store.json` and does not charge anyone. A separate Firebase project, `open-crm-axe`, holds an empty Cloud Firestore database named `opencrm` in `me-central1` (Doha). Google has no Dubai or Pakistan region, so Doha is the nearest location to the UAE. Client access is closed. Pricing can be added later without changing the screens.
 
 ## Run
 
