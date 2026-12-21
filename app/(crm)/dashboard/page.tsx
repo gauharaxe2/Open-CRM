@@ -15,6 +15,8 @@ type DashboardData = {
   stages: { id: string; name: string; kind: string; color: string; count: number; value: number }[];
   dueToday: { id: string; title: string; priority: string; dueAt: string; contactName: string }[];
   activity: { id: string; message: string; createdAt: string }[];
+  radar?: { dealId: string; title: string; contactName: string; score: number; nextAction: string }[];
+  coachEnabled?: boolean;
 };
 
 function ago(iso: string) {
@@ -60,6 +62,32 @@ export default function DashboardPage() {
           </Card>
         ))}
       </div>
+      {data.coachEnabled ? (
+        <Card className="mt-6">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="font-semibold">Stale-lead radar</h2>
+            <Link href="/pipeline" className="text-sm font-semibold text-[#ff4d57]">
+              Open pipeline
+            </Link>
+          </div>
+          {data.radar && data.radar.length > 0 ? (
+            <ul className="space-y-2">
+              {data.radar.map((item) => (
+                <li key={item.dealId} className="flex items-center justify-between gap-3 text-sm">
+                  <Link href={`/deals/${item.dealId}`} className="font-semibold">
+                    {item.title}
+                  </Link>
+                  <span className="text-[var(--muted)]">
+                    {item.contactName} · {item.score}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-[var(--muted)]">No quiet deals right now.</p>
+          )}
+        </Card>
+      ) : null}
       <div className="mt-6 grid gap-4 lg:grid-cols-5">
         <Card className="lg:col-span-3">
           <div className="mb-4 flex items-center justify-between">

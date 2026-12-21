@@ -35,6 +35,13 @@ const COLLECTIONS = [
   "knowledgeItems",
   "aiUsage",
   "paymentLinks",
+  "automations",
+  "automationRuns",
+  "apiKeys",
+  "outboundWebhooks",
+  "webhookDeliveries",
+  "quotes",
+  "coachSettings",
 ] as const;
 
 type CollectionName = (typeof COLLECTIONS)[number];
@@ -79,6 +86,13 @@ export function blank(): Database {
     knowledgeItems: [],
     aiUsage: [],
     paymentLinks: [],
+    automations: [],
+    automationRuns: [],
+    apiKeys: [],
+    outboundWebhooks: [],
+    webhookDeliveries: [],
+    quotes: [],
+    coachSettings: [],
     safepayPlans: {},
     safepayEvents: [],
   };
@@ -133,6 +147,13 @@ export function normalize(input: Partial<Database> & { revision?: number }): Dat
     knowledgeItems: asArray(input.knowledgeItems, "knowledgeItems"),
     aiUsage: asArray(input.aiUsage, "aiUsage"),
     paymentLinks: asArray(input.paymentLinks, "paymentLinks"),
+    automations: asArray(input.automations, "automations"),
+    automationRuns: asArray(input.automationRuns, "automationRuns"),
+    apiKeys: asArray(input.apiKeys, "apiKeys"),
+    outboundWebhooks: asArray(input.outboundWebhooks, "outboundWebhooks"),
+    webhookDeliveries: asArray(input.webhookDeliveries, "webhookDeliveries"),
+    quotes: asArray(input.quotes, "quotes"),
+    coachSettings: asArray(input.coachSettings, "coachSettings"),
     safepayPlans: input.safepayPlans && typeof input.safepayPlans === "object" ? input.safepayPlans : {},
     safepayEvents: asArray<string>(input.safepayEvents, "safepayEvents").slice(-2000),
   };

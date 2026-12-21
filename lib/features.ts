@@ -1,5 +1,6 @@
 import { HttpError } from "./errors";
 import { PLANS, planAllowsChannel } from "./plans";
+import type { PlanFeatures } from "./plans";
 import type { InboxChannel, PlanTier, Workspace } from "./types";
 
 export function monthKey(now = new Date()) {
@@ -47,6 +48,22 @@ export function channelLabel(channel: InboxChannel) {
   if (channel === "messenger") return "Facebook Messenger";
   if (channel === "email") return "Email";
   return "Website chat";
+}
+
+export function assertFeature(
+  workspace: Workspace,
+  feature: keyof PlanFeatures,
+  message: string,
+  upgradeTo: Workspace["planTier"],
+) {
+  if (PLANS[workspace.planTier].features[feature]) return;
+  throw new HttpError(403, message, {
+    code: "PLAN_FEATURE",
+    feature,
+    planTier: workspace.planTier,
+    upgradeTo,
+    upgradePath: "/settings/plans",
+  });
 }
 
 export function openaiConfigured() {

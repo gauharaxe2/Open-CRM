@@ -14,6 +14,9 @@ import { COOKIE_NAME, createToken, verifyToken } from "./session-token";
 import * as store from "./store";
 import { INDUSTRY_ORDER } from "./templates";
 import * as inbox from "./inbox";
+import * as automations from "./automations";
+import * as quotes from "./quotes";
+import * as coach from "./coach";
 import { coerceTier } from "./plans";
 import {
   AGENT_LANGUAGE_MODES,
@@ -149,7 +152,11 @@ async function route(req: NextRequest, slug: string[]) {
     const role = ctx.membership.role;
     const workspaceId = ctx.workspace.id;
 
-    if (method === "GET" && path === "dashboard") return json(req, await store.dashboard(workspaceId));
+    if (method === "GET" && path === "dashboard") {
+      const dash = await store.dashboard(workspaceId);
+      const desk = await coach.coachDesk(workspaceId);
+      return json(req, { ...dash, radar: desk.radar, coachEnabled: desk.enabled, staleHours: desk.settings.staleHours });
+    }
     if (method === "GET" && path === "workspace") return json(req, await store.getWorkspace(workspaceId));
     if (method === "PATCH" && path === "workspace") return patchWorkspace(req, workspaceId, role);
     if (method === "GET" && path === "billing") return json(req, await store.getBilling(workspaceId));
@@ -169,6 +176,11 @@ async function route(req: NextRequest, slug: string[]) {
 
     if (method === "GET" && path === "deals") return json(req, await store.pipeline(workspaceId));
     if (method === "POST" && path === "deals") return createDeal(req, workspaceId, role);
+    if (method === "GET" && slug[0] === "deals" && slug.length === 2) return json(req, await coach.getDealDetail(workspaceId, slug[1]));
+    if (slug[0] === "deals" && slug[2] === "coach" && slug.length === 3) {
+      const language = new URL(req.url).searchParams.get("language");
+      return json(req, await coach.dealCoach(workspaceId, slug[1], isOneOf(LANGUAGES, language) ? language : "en"));
+    }
     if (slug[0] === "deals" && slug.length === 2) return dealById(req, method, workspaceId, role, slug[1]);
 
     if (method === "GET" && path === "tasks") return json(req, await store.listTasks(workspaceId));
@@ -237,6 +249,32 @@ async function route(req: NextRequest, slug: string[]) {
     if (method === "POST" && path === "ai-agent/knowledge") return createKnowledge(req, workspaceId, role);
     if (method === "DELETE" && slug[0] === "ai-agent" && slug[1] === "knowledge" && slug[2]) {
       return json(req, await inbox.deleteKnowledgeItem(workspaceId, role, slug[2]));
+    }
+
+    if (method === "GET" && path === "automations") return json(req, await automations.listAutomations(workspaceId));
+    if (method === "POST" && path === "automations") return createAutomation(req, workspaceId, role);
+    if (method === "POST" && path === "automations/starters") return installStarter(req, workspaceId, role);
+    if (method === "POST" && path === "automations/keys") return createApiKey(req, workspaceId, role);
+    if (method === "DELETE" && slug[0] === "automations" && slug[1] === "keys" && slug[2]) {
+      return json(req, await automations.deleteApiKey(workspaceId, role, slug[2]));
+    }
+    if (method === "POST" && path === "automations/webhooks") return createWebhook(req, workspaceId, role);
+    if (method === "DELETE" && slug[0] === "automations" && slug[1] === "webhooks" && slug[2]) {
+      return json(req, await automations.deleteOutboundWebhook(workspaceId, role, slug[2]));
+    }
+    if (slug[0] === "automations" && slug[2] === "test" && slug[1]) {
+      return json(req, await automations.testAutomation(workspaceId, role, slug[1]));
+    }
+    if (slug[0] === "automations" && slug.length === 2) return automationById(req, method, workspaceId, role, slug[1]);
+
+    if (method === "GET" && path === "quotes") return json(req, await quotes.listQuotes(workspaceId));
+    if (method === "POST" && path === "quotes") return createQuote(req, workspaceId, role);
+    if (method === "GET" && slug[0] === "quotes" && slug.length === 2) return json(req, await quotes.getQuote(workspaceId, slug[1]));
+
+    if (method === "GET" && path === "coach") return json(req, await coach.coachDesk(workspaceId));
+    if (method === "PATCH" && path === "coach") {
+      const body = await readBody(req);
+      return json(req, { settings: await coach.saveCoachSettings(workspaceId, typeof body.staleHours === "number" ? body.staleHours : 24) });
     }
 
   return json(req, { error: "Not found" }, 404);
@@ -353,6 +391,7 @@ async function createContact(req: NextRequest, workspaceId: string, role: Role) 
     assigneeId: typeof body.assigneeId === "string" && body.assigneeId ? body.assigneeId : null,
     custom: body.custom,
   });
+  await automations.emitAutomation(workspaceId, "contact.created", { contactId: contact.id });
   return json(req, { contact }, 201);
 }
 
@@ -430,6 +469,11 @@ async function dealById(req: NextRequest, method: string, workspaceId: string, r
       amount: body.amount !== undefined ? amountOf(body.amount) : undefined,
       assigneeId: body.assigneeId === null ? null : typeof body.assigneeId === "string" ? body.assigneeId || null : undefined,
     });
+    await automations.emitAutomation(workspaceId, "deal.stage_changed", { dealId: deal.id, contactId: deal.contactId, stageId: deal.stageId });
+    const stages = (await store.getWorkspace(workspaceId)).stages;
+    if (stages.find((stage) => stage.id === deal.stageId)?.kind === "WON") {
+      await automations.emitAutomation(workspaceId, "deal.won", { dealId: deal.id, contactId: deal.contactId });
+    }
     return json(req, { deal });
   }
   return json(req, { error: "Not found" }, 404);
@@ -850,6 +894,54 @@ async function createKnowledge(req: NextRequest, workspaceId: string, role: Role
     sourceUrl: text(body.sourceUrl, 400),
   });
   return json(req, { item }, 201);
+}
+
+async function createAutomation(req: NextRequest, workspaceId: string, role: Role) {
+  const body = await readBody(req);
+  return json(req, { automation: await automations.createAutomation(workspaceId, role, body as never) }, 201);
+}
+
+async function installStarter(req: NextRequest, workspaceId: string, role: Role) {
+  const body = await readBody(req);
+  return json(req, { automation: await automations.installStarter(workspaceId, role, text(body.key, 80)) }, 201);
+}
+
+async function createApiKey(req: NextRequest, workspaceId: string, role: Role) {
+  const body = await readBody(req);
+  return json(req, await automations.createApiKey(workspaceId, role, text(body.name, 80)), 201);
+}
+
+async function createWebhook(req: NextRequest, workspaceId: string, role: Role) {
+  const body = await readBody(req);
+  return json(req, { webhook: await automations.saveOutboundWebhook(workspaceId, role, { url: text(body.url, 400), secret: text(body.secret, 80) }) }, 201);
+}
+
+async function automationById(req: NextRequest, method: string, workspaceId: string, role: Role, id: string) {
+  if (method === "DELETE") return json(req, await automations.deleteAutomation(workspaceId, role, id));
+  if (method === "PATCH") {
+    const body = await readBody(req);
+    return json(req, { automation: await automations.updateAutomation(workspaceId, role, id, body as never) });
+  }
+  return json(req, { error: "Not found" }, 404);
+}
+
+async function createQuote(req: NextRequest, workspaceId: string, role: Role) {
+  const body = await readBody(req);
+  const lines = Array.isArray(body.lineItems) ? body.lineItems : [];
+  const quote = await quotes.createQuote(workspaceId, role, {
+    title: text(body.title, 160) || "Quote",
+    dealId: typeof body.dealId === "string" ? body.dealId : null,
+    contactId: typeof body.contactId === "string" ? body.contactId : null,
+    lineItems: lines.map((line) => {
+      const row = line && typeof line === "object" ? (line as Record<string, unknown>) : {};
+      return { description: text(row.description, 180), qty: Number(row.qty) || 1, unitPrice: Number(row.unitPrice) || 0 };
+    }),
+    taxPercent: typeof body.taxPercent === "number" ? body.taxPercent : Number(body.taxPercent) || 0,
+    discountAmount: typeof body.discountAmount === "number" ? body.discountAmount : Number(body.discountAmount) || 0,
+    validityDate: text(body.validityDate, 40),
+    aiScope: body.aiScope !== false,
+  });
+  return json(req, { quote }, 201);
 }
 
 async function admin(req: NextRequest, method: string, slug: string[]) {

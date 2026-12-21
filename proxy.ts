@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { COOKIE_NAME, verifyToken } from "@/lib/session-token";
 
-const APP = ["/dashboard", "/inbox", "/ai-agent", "/contacts", "/pipeline", "/tasks", "/whatsapp", "/team", "/settings"];
+const APP = ["/dashboard", "/inbox", "/ai-agent", "/automations", "/quotes", "/deals", "/contacts", "/pipeline", "/tasks", "/whatsapp", "/team", "/settings"];
 
 function matches(pathname: string, base: string) {
   return pathname === base || pathname.startsWith(`${base}/`);
@@ -44,6 +44,12 @@ export const config = {
     "/inbox/:path*",
     "/ai-agent",
     "/ai-agent/:path*",
+    "/automations",
+    "/automations/:path*",
+    "/quotes",
+    "/quotes/:path*",
+    "/deals",
+    "/deals/:path*",
     "/contacts",
     "/contacts/:path*",
     "/pipeline",

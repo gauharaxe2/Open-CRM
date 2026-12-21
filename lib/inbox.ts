@@ -546,6 +546,18 @@ export async function ingestInbound(input: {
     } catch (error) {
       console.error(error);
     }
+    try {
+      const thread = await viewDb((db) => db.conversations.find((item) => item.id === created.conversationId));
+      const { emitAutomation } = await import("./automations");
+      await emitAutomation(input.workspaceId, "inbox.message_received", {
+        conversationId: created.conversationId,
+        contactId: thread?.contactId,
+        dealId: thread?.dealId,
+        message: created.text,
+      });
+    } catch (error) {
+      console.error(error);
+    }
   }
   return created;
 }

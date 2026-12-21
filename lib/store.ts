@@ -285,6 +285,7 @@ export async function dashboard(workspaceId: string) {
         .filter((item) => item.workspaceId === workspaceId)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
         .slice(0, 12),
+      coachEnabled: PLANS[workspace.planTier].features.dealCoach,
     };
   });
 }

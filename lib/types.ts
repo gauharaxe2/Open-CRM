@@ -28,6 +28,28 @@ export const KNOWLEDGE_KINDS = ["faq", "catalog", "pricing", "document", "url"] 
 export const ASSIGN_MODES = ["round_robin", "least_busy"] as const;
 export const AGENT_LANGUAGE_MODES = ["en", "ur", "roman", "auto"] as const;
 export const QUALIFICATION_STEPS = ["need", "budget", "timeline", "qualified"] as const;
+export const AUTOMATION_TRIGGERS = [
+  "contact.created",
+  "deal.stage_changed",
+  "deal.won",
+  "inbox.message_received",
+  "quote.signed",
+  "quote.paid",
+  "lead.stale",
+] as const;
+export const AUTOMATION_ACTIONS = [
+  "send_message",
+  "send_template",
+  "ai_reply",
+  "move_stage",
+  "assign_rep",
+  "create_task",
+  "add_tag",
+  "add_note",
+  "outbound_webhook",
+] as const;
+export const QUOTE_STATUSES = ["draft", "sent", "signed", "paid", "expired"] as const;
+export const CONDITION_OPS = ["eq", "neq", "contains", "gt", "lt"] as const;
 
 export type Currency = (typeof CURRENCIES)[number];
 export type PlanCategory = (typeof PLAN_CATEGORIES)[number];
@@ -49,6 +71,10 @@ export type KnowledgeKind = (typeof KNOWLEDGE_KINDS)[number];
 export type AssignMode = (typeof ASSIGN_MODES)[number];
 export type AgentLanguageMode = (typeof AGENT_LANGUAGE_MODES)[number];
 export type QualificationStep = (typeof QUALIFICATION_STEPS)[number];
+export type AutomationTrigger = (typeof AUTOMATION_TRIGGERS)[number];
+export type AutomationActionType = (typeof AUTOMATION_ACTIONS)[number];
+export type QuoteStatus = (typeof QUOTE_STATUSES)[number];
+export type ConditionOp = (typeof CONDITION_OPS)[number];
 export type IndustryTemplate =
   | "REAL_ESTATE"
   | "MEDICAL"
@@ -357,6 +383,106 @@ export type PaymentLink = {
   createdAt: string;
 };
 
+export type AutomationCondition = {
+  field: string;
+  op: ConditionOp;
+  value: string;
+};
+
+export type AutomationAction = {
+  type: AutomationActionType;
+  config: Record<string, string>;
+};
+
+export type Automation = {
+  id: string;
+  workspaceId: string;
+  name: string;
+  enabled: boolean;
+  trigger: AutomationTrigger;
+  staleHours: number;
+  conditions: AutomationCondition[];
+  actions: AutomationAction[];
+  templateKey: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AutomationRun = {
+  id: string;
+  workspaceId: string;
+  automationId: string;
+  trigger: AutomationTrigger;
+  status: "ok" | "skipped" | "error";
+  log: string[];
+  createdAt: string;
+};
+
+export type WorkspaceApiKey = {
+  id: string;
+  workspaceId: string;
+  name: string;
+  prefix: string;
+  keyHash: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+};
+
+export type OutboundWebhook = {
+  id: string;
+  workspaceId: string;
+  url: string;
+  secret: string;
+  enabled: boolean;
+  createdAt: string;
+};
+
+export type WebhookDelivery = {
+  id: string;
+  workspaceId: string;
+  webhookId: string;
+  event: string;
+  status: "ok" | "error";
+  responseCode: number;
+  detail: string;
+  createdAt: string;
+};
+
+export type QuoteLine = {
+  description: string;
+  qty: number;
+  unitPrice: number;
+};
+
+export type Quote = {
+  id: string;
+  workspaceId: string;
+  token: string;
+  dealId: string | null;
+  contactId: string | null;
+  title: string;
+  currency: Currency;
+  lineItems: QuoteLine[];
+  taxPercent: number;
+  discountAmount: number;
+  validityDate: string;
+  scopeSummary: string;
+  status: QuoteStatus;
+  signerName: string;
+  signatureData: string;
+  signedAt: string | null;
+  paidAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type CoachSettings = {
+  id: string;
+  workspaceId: string;
+  staleHours: number;
+  updatedAt: string;
+};
+
 export type Database = {
   users: User[];
   workspaces: Workspace[];
@@ -381,6 +507,13 @@ export type Database = {
   knowledgeItems: KnowledgeItem[];
   aiUsage: AiUsage[];
   paymentLinks: PaymentLink[];
+  automations: Automation[];
+  automationRuns: AutomationRun[];
+  apiKeys: WorkspaceApiKey[];
+  outboundWebhooks: OutboundWebhook[];
+  webhookDeliveries: WebhookDelivery[];
+  quotes: Quote[];
+  coachSettings: CoachSettings[];
   safepayPlans: Partial<Record<PlanTier, string>>;
   safepayEvents: string[];
 };

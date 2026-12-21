@@ -56,6 +56,7 @@ See `.env.example` for every variable.
 - `OPENAI_API_KEY` is optional. Follow-up drafts and the AI sales agent fall back to a knowledge-base matcher and built-in English, Urdu, and Roman Urdu copy.
 - Inbox webhooks: `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `META_APP_SECRET`. Point WhatsApp at `/api/webhooks/whatsapp` and Messenger/Instagram at `/api/webhooks/meta`. The inbox simulator works before those tokens are set.
 - Each workspace can embed website chat with the script or iframe shown on `/inbox`.
+- Phase 2B adds `/automations`, `/quotes`, public `/quote/[token]` e-sign and pay, deal coach scores, and stale-lead radar. Inbound hooks use `/api/public/hooks/[slug]` with `x-opencrm-key`.
 - A developer platform admin is created on startup when `DEVELOPER_ADMIN_EMAIL` and `DEVELOPER_ADMIN_PASSWORD` are set. Keep that password in the host environment.
 
 ## Deploy

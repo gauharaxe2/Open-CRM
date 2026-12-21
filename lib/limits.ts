@@ -12,6 +12,8 @@ export type UsageSnapshot = {
   knowledgeItems: number;
   aiMessagesMonthly: number;
   savedReplies: number;
+  automations: number;
+  quotes: number;
 };
 
 function monthKey(now = new Date()) {
@@ -36,6 +38,8 @@ export function workspaceUsage(db: Database, workspaceId: string): UsageSnapshot
     knowledgeItems: db.knowledgeItems.filter((item) => item.workspaceId === workspaceId).length,
     aiMessagesMonthly: db.aiUsage.find((item) => item.workspaceId === workspaceId && item.month === monthKey())?.messages ?? 0,
     savedReplies: db.savedReplies.filter((reply) => reply.workspaceId === workspaceId).length,
+    automations: db.automations.filter((item) => item.workspaceId === workspaceId).length,
+    quotes: db.quotes.filter((item) => item.workspaceId === workspaceId).length,
   };
 }
 

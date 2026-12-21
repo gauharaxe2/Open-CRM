@@ -274,6 +274,27 @@ export default function InboxPage() {
                       Booking link
                     </Button>
                   ) : null}
+                  {thread.conversation.dealId ? (
+                    <Button
+                      variant="ghost"
+                      onClick={() =>
+                        void api<{ quote: { token: string } }>("/api/quotes", {
+                          method: "POST",
+                          body: JSON.stringify({
+                            title: `${thread.conversation.dealTitle || thread.conversation.contactName} quote`,
+                            dealId: thread.conversation.dealId,
+                            contactId: thread.conversation.contactId,
+                            lineItems: [{ description: thread.conversation.dealTitle || "Services", qty: 1, unitPrice: 0 }],
+                          }),
+                        }).then((result) => {
+                          const url = `${window.location.origin}/quote/${result.quote.token}`;
+                          setReply(`Here is your quote: ${url}`);
+                        })
+                      }
+                    >
+                      Send quote
+                    </Button>
+                  ) : null}
                 </div>
                 <TextArea value={reply} onChange={(event) => setReply(event.target.value)} placeholder="Reply to the customer" />
                 <Button
