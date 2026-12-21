@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readCard } from "./card";
 import { draftMessage } from "./draft";
 import { HttpError, isHttpError } from "./errors";
 import { isTimezone, wallTimeToIso } from "./format";
@@ -133,6 +134,9 @@ async function route(req: NextRequest, slug: string[]) {
     if (method === "GET" && path === "dashboard") return json(req, await store.dashboard(workspaceId));
     if (method === "GET" && path === "workspace") return json(req, await store.getWorkspace(workspaceId));
     if (method === "PATCH" && path === "workspace") return patchWorkspace(req, workspaceId, role);
+    if (method === "GET" && path === "billing") return json(req, await store.getBilling(workspaceId));
+    if (method === "PATCH" && path === "billing") return patchBilling(req, workspaceId, role);
+    if (method === "POST" && path === "billing/payment-method") return saveCard(req, workspaceId, role);
 
     if (method === "GET" && path === "contacts") return json(req, await store.queryContacts(workspaceId, filters(req)));
     if (method === "POST" && path === "contacts") return createContact(req, workspaceId, role);
@@ -207,6 +211,15 @@ async function signup(req: NextRequest) {
   if (!INDUSTRY_ORDER.includes(industry as IndustryTemplate)) throw new HttpError(400, "Choose an industry template");
   if (!isOneOf(CURRENCIES, currency)) throw new HttpError(400, "Choose a currency");
   if (!isTimezone(timezone)) throw new HttpError(400, "Choose a valid timezone");
+  if (!isOneOf(PLAN_TIERS, body.planTier)) throw new HttpError(400, "Choose a workspace plan");
+  let paymentMethod = null;
+  if (body.card && typeof body.card === "object") {
+    try {
+      paymentMethod = readCard(body.card as { name: unknown; number: unknown; expMonth: unknown; expYear: unknown; cvc: unknown });
+    } catch (error) {
+      throw new HttpError(400, error instanceof Error ? error.message : "Enter a valid card");
+    }
+  }
   const created = await store.signup({
     name,
     email,
@@ -215,6 +228,8 @@ async function signup(req: NextRequest) {
     industry: industry as IndustryTemplate,
     currency,
     timezone,
+    planTier: body.planTier,
+    paymentMethod,
   });
   return issue(req, created.user.id, created.workspaceId, false);
 }
@@ -554,13 +569,36 @@ async function reorder(req: NextRequest, workspaceId: string, role: Role, kind: 
   return json(req, { fields: await store.mutateField(workspaceId, role, "reorder", { ids }) });
 }
 
+async function patchBilling(req: NextRequest, workspaceId: string, role: Role) {
+  const body = await readBody(req);
+  if (!isOneOf(PLAN_TIERS, body.planTier)) throw new HttpError(400, "Choose a workspace plan");
+  return json(req, await store.changeWorkspacePlan(workspaceId, role, body.planTier));
+}
+
+async function saveCard(req: NextRequest, workspaceId: string, role: Role) {
+  const body = await readBody(req);
+  let method;
+  try {
+    method = readCard({
+      name: body.name,
+      number: body.number,
+      expMonth: body.expMonth,
+      expYear: body.expYear,
+      cvc: body.cvc,
+    });
+  } catch (error) {
+    throw new HttpError(400, error instanceof Error ? error.message : "Enter a valid card");
+  }
+  return json(req, await store.savePaymentMethod(workspaceId, role, method));
+}
+
 async function admin(req: NextRequest, method: string, slug: string[]) {
   const ctx = await requireUser(req);
   if (!ctx.user.isSuperAdmin) throw new HttpError(403, "Platform admin only");
   if (method === "GET" && slug.join("/") === "admin/overview") return json(req, await store.adminOverview());
   if (method === "PATCH" && slug[0] === "admin" && slug[1] === "workspaces" && slug[2]) {
     const body = await readBody(req);
-    if (body.planTier !== undefined && !isOneOf(PLAN_TIERS, body.planTier)) throw new HttpError(400, "Unknown plan label");
+    if (body.planTier !== undefined && !isOneOf(PLAN_TIERS, body.planTier)) throw new HttpError(400, "Unknown plan");
     if (body.planStatus !== undefined && !isOneOf(PLAN_STATUSES, body.planStatus)) throw new HttpError(400, "Unknown status");
     const workspace = await store.updatePlan(slug[2], {
       planTier: isOneOf(PLAN_TIERS, body.planTier) ? body.planTier : undefined,

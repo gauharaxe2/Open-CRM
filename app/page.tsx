@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { PLANS } from "@/lib/plans";
+import { PLAN_TIERS } from "@/lib/types";
 import { INDUSTRY_ORDER, INDUSTRIES } from "@/lib/templates";
 
 const features = [
@@ -14,8 +16,8 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-[var(--paper)] text-[var(--ink)]">
       <header className="bg-black text-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-5">
-        <div className="flex items-center gap-3">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-5">
+        <div className="flex min-w-0 items-center gap-3">
           <BrandLogo size={96} />
           <div>
             <p className="whitespace-nowrap font-semibold leading-tight text-white">Open-CRM</p>
@@ -28,7 +30,8 @@ export default function HomePage() {
             Sign in
           </Link>
           <Link href="/signup" className="rounded-xl bg-[#e11d2e] px-3 py-2 text-sm font-semibold text-white hover:bg-[#ff3b45]">
-            Create a workspace
+            <span className="sm:hidden">Create</span>
+            <span className="hidden sm:inline">Create a workspace</span>
           </Link>
         </div>
         </div>
@@ -41,7 +44,7 @@ export default function HomePage() {
               A CRM that starts from the way your industry already sells.
             </h1>
             <p className="mt-4 max-w-xl text-lg text-[var(--muted)]">
-              Open-CRM keeps each business in its own workspace, with a pipeline, contacts, tasks, and WhatsApp follow-up ready on the first day. Billing and a hosted database come later. This version is fully usable now.
+              Open-CRM keeps each business in its own workspace, with a pipeline, contacts, tasks, and WhatsApp follow-up ready on the first day. Every plan starts with 7 days free.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link href="/login" className="rounded-xl bg-[#e11d2e] px-4 py-3 text-sm font-semibold text-white">
@@ -58,6 +61,22 @@ export default function HomePage() {
               <p className="font-semibold">One workspace per business</p>
               <p className="mt-1 text-sm text-slate-300">Pipeline, contacts, tasks, and team stay inside that workspace.</p>
             </div>
+          </div>
+        </section>
+        <section className="mx-auto max-w-6xl px-4 pb-16">
+          <h2 className="text-2xl font-semibold text-[var(--ink)]">Three workspace plans</h2>
+          <p className="mt-2 text-sm text-[var(--muted)]">Every workspace starts with a 7-day free trial.</p>
+          <div className="mt-5 grid gap-3 md:grid-cols-3">
+            {PLAN_TIERS.map((tier) => (
+              <article key={tier} className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4">
+                <h3 className="font-semibold text-[var(--ink)]">{PLANS[tier].name}</h3>
+                <p className="mt-2 text-2xl font-semibold text-[var(--ink)]">
+                  ${PLANS[tier].priceUsd}
+                  <span className="text-sm font-medium text-[var(--muted)]">/month</span>
+                </p>
+                <p className="mt-2 text-sm text-[var(--muted)]">{PLANS[tier].fit}</p>
+              </article>
+            ))}
           </div>
         </section>
         <section className="mx-auto max-w-6xl px-4 pb-16">

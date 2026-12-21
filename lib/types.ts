@@ -1,6 +1,6 @@
 export const CURRENCIES = ["PKR", "USD", "GBP", "AED"] as const;
-export const PLAN_TIERS = ["STARTER", "GROWTH", "ENTERPRISE"] as const;
-export const PLAN_STATUSES = ["ACTIVE", "TRIAL", "SUSPENDED"] as const;
+export const PLAN_TIERS = ["PERSONAL", "BUSINESS", "INDUSTRIAL"] as const;
+export const PLAN_STATUSES = ["ACTIVE", "TRIAL", "PAST_DUE", "SUSPENDED"] as const;
 export const ROLES = ["OWNER", "ADMIN", "MANAGER", "AGENT"] as const;
 export const CONTACT_STATUSES = ["LEAD", "ACTIVE", "CUSTOMER", "LOST"] as const;
 export const PRIORITIES = ["LOW", "MEDIUM", "HIGH"] as const;
@@ -38,6 +38,14 @@ export type User = {
   createdAt: string;
 };
 
+export type PaymentMethod = {
+  brand: string;
+  last4: string;
+  expMonth: number;
+  expYear: number;
+  name: string;
+};
+
 export type Workspace = {
   id: string;
   slug: string;
@@ -47,6 +55,8 @@ export type Workspace = {
   timezone: string;
   planTier: PlanTier;
   planStatus: PlanStatus;
+  trialEndsAt: string;
+  paymentMethod: PaymentMethod | null;
   createdAt: string;
 };
 
@@ -188,6 +198,8 @@ export type ClientSession = {
     timezone: string;
     planTier: PlanTier;
     planStatus: PlanStatus;
+    trialEndsAt: string;
+    paymentMethod: PaymentMethod | null;
   };
   role: Role | null;
 };

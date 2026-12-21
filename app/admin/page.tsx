@@ -53,7 +53,7 @@ export default function AdminPage() {
 
   return (
     <div>
-      <PageHeader eyebrow="Super admin" title="All workspaces" description="Change a plan label or pause a workspace. This screen does not bill anyone." />
+      <PageHeader eyebrow="Super admin" title="All workspaces" description="Change a workspace plan or pause it. Saving a payment method does not charge the card." />
       <div className="mb-6 grid gap-3 sm:grid-cols-4">
         {cards.map(([label, value]) => (
           <div key={label} className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4">
@@ -70,7 +70,7 @@ export default function AdminPage() {
               <th className="px-4 py-3">Workspace</th>
               <th className="px-4 py-3">Owner</th>
               <th className="px-4 py-3">Records</th>
-              <th className="px-4 py-3">Plan label</th>
+              <th className="px-4 py-3">Plan</th>
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3" />
             </tr>
