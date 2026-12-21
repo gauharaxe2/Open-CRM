@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandLogo } from "@/components/brand-logo";
 import { INDUSTRY_ORDER, INDUSTRIES } from "@/lib/templates";
 
 const features = [
@@ -10,20 +11,20 @@ const features = [
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-[#f4f1ea] text-[#142033]">
+    <div className="min-h-screen bg-[#070707] text-[#f4f4f4]">
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-5">
         <div className="flex items-center gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#0f172a] text-sm font-bold text-[#d4af37]">Ox</span>
+          <BrandLogo size={56} />
           <div className="max-w-[9.2rem] sm:max-w-none">
-            <p className="font-semibold leading-tight text-[#0f172a]">Open-CRM</p>
-            <p className="text-[11px] leading-snug text-[#5c6b7a] sm:whitespace-nowrap sm:text-xs">by Axe&apos;s Era Enterprises</p>
+            <p className="font-semibold leading-tight text-[#f5f5f5]">Open-CRM</p>
+            <p className="text-[11px] leading-snug text-[#a3a3a3] sm:whitespace-nowrap sm:text-xs">by Axe&apos;s Era Enterprises</p>
           </div>
         </div>
         <div className="flex shrink-0 gap-2">
-          <Link href="/login" className="hidden whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold text-[#0f172a] sm:inline">
+          <Link href="/login" className="hidden whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold text-[#f5f5f5] sm:inline">
             Sign in
           </Link>
-          <Link href="/signup" className="rounded-xl bg-[#0f172a] px-3 py-2 text-sm font-semibold text-white">
+          <Link href="/signup" className="rounded-xl bg-[#e11d2e] px-3 py-2 text-sm font-semibold text-white hover:bg-[#ff3b45]">
             Create a workspace
           </Link>
         </div>
@@ -31,24 +32,24 @@ export default function HomePage() {
       <main>
         <section className="mx-auto grid max-w-6xl gap-10 px-4 pb-16 pt-8 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#9a7b22]">Pakistan and international desks</p>
-            <h1 className="mt-3 max-w-xl text-4xl font-semibold tracking-tight text-[#0f172a] sm:text-5xl">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d57]">Pakistan and international desks</p>
+            <h1 className="mt-3 max-w-xl text-4xl font-semibold tracking-tight text-[#f5f5f5] sm:text-5xl">
               A CRM that starts from the way your industry already sells.
             </h1>
-            <p className="mt-4 max-w-xl text-lg text-[#5c6b7a]">
+            <p className="mt-4 max-w-xl text-lg text-[#a3a3a3]">
               Open-CRM keeps each business in its own workspace, with a pipeline, contacts, tasks, and WhatsApp follow-up ready on the first day. Billing and a hosted database come later. This version is fully usable now.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Link href="/login" className="rounded-xl bg-[#d4af37] px-4 py-3 text-sm font-semibold text-[#0f172a]">
+              <Link href="/login" className="rounded-xl bg-[#e11d2e] px-4 py-3 text-sm font-semibold text-[#f5f5f5]">
                 Sign in
               </Link>
-              <Link href="/signup" className="rounded-xl border border-[#e4dccb] bg-white px-4 py-3 text-sm font-semibold">
+              <Link href="/signup" className="rounded-xl border border-[#333333] bg-[#141414] px-4 py-3 text-sm font-semibold">
                 Start a new workspace
               </Link>
             </div>
           </div>
-          <div className="hero-grid rounded-3xl bg-[#0f172a] p-6 text-white shadow-xl" style={{ backgroundImage: "linear-gradient(to right, rgba(212,175,55,.16) 1px, transparent 1px), linear-gradient(to bottom, rgba(212,175,55,.16) 1px, transparent 1px)", backgroundSize: "42px 42px" }}>
-            <p className="text-xs uppercase tracking-[0.16em] text-[#d4af37]">Workspaces</p>
+          <div className="hero-grid rounded-3xl bg-[#050505] p-6 text-white shadow-xl" style={{ backgroundImage: "linear-gradient(to right, rgba(225,29,46,.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(225,29,46,.22) 1px, transparent 1px)", backgroundSize: "42px 42px" }}>
+            <p className="text-xs uppercase tracking-[0.16em] text-[#e11d2e]">Workspaces</p>
             <div className="mt-4 rounded-2xl bg-white/10 p-4">
               <p className="font-semibold">One workspace per business</p>
               <p className="mt-1 text-sm text-slate-300">Pipeline, contacts, tasks, and team stay inside that workspace.</p>
@@ -56,21 +57,21 @@ export default function HomePage() {
           </div>
         </section>
         <section className="mx-auto max-w-6xl px-4 pb-16">
-          <h2 className="text-2xl font-semibold text-[#0f172a]">Six templates, then make them yours</h2>
+          <h2 className="text-2xl font-semibold text-[#f5f5f5]">Six templates, then make them yours</h2>
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {INDUSTRY_ORDER.map((id) => (
-              <article key={id} className="rounded-2xl border border-[#e6dfd2] bg-white p-4">
-                <h3 className="font-semibold text-[#0f172a]">{INDUSTRIES[id].label}</h3>
-                <p className="mt-1 text-sm text-[#5c6b7a]">{INDUSTRIES[id].blurb}</p>
+              <article key={id} className="rounded-2xl border border-[#2c2c2c] bg-[#141414] p-4">
+                <h3 className="font-semibold text-[#f5f5f5]">{INDUSTRIES[id].label}</h3>
+                <p className="mt-1 text-sm text-[#a3a3a3]">{INDUSTRIES[id].blurb}</p>
               </article>
             ))}
           </div>
         </section>
         <section className="mx-auto grid max-w-6xl gap-3 px-4 pb-20 sm:grid-cols-2">
           {features.map((feature) => (
-            <article key={feature.title} className="rounded-2xl border border-[#e6dfd2] bg-white p-5">
-              <h3 className="font-semibold text-[#0f172a]">{feature.title}</h3>
-              <p className="mt-2 text-sm leading-6 text-[#5c6b7a]">{feature.body}</p>
+            <article key={feature.title} className="rounded-2xl border border-[#2c2c2c] bg-[#141414] p-5">
+              <h3 className="font-semibold text-[#f5f5f5]">{feature.title}</h3>
+              <p className="mt-2 text-sm leading-6 text-[#a3a3a3]">{feature.body}</p>
             </article>
           ))}
         </section>

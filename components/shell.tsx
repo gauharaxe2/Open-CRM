@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { go } from "@/lib/client";
+import { BrandLogo } from "./brand-logo";
 import { SessionProvider } from "./session";
 import type { ClientSession } from "@/lib/types";
 
@@ -35,10 +36,10 @@ export function Shell({ session, children }: { session: ClientSession; children:
     <div className="flex h-full flex-col">
       <div className="border-b border-white/10 px-4 py-5">
         <Link href="/dashboard" onClick={() => setOpen(false)} className="flex items-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#d4af37] text-sm font-bold text-[#0f172a]">Ox</span>
+          <BrandLogo size={52} />
           <span>
             <span className="block text-sm font-semibold leading-tight text-white">Open-CRM</span>
-            <span className="block whitespace-nowrap text-[11px] text-[#d4af37]">by Axe&apos;s Era Enterprises</span>
+            <span className="block whitespace-nowrap text-[11px] text-[#e11d2e]">by Axe&apos;s Era Enterprises</span>
           </span>
         </Link>
         {workspace ? (
@@ -57,14 +58,14 @@ export function Shell({ session, children }: { session: ClientSession; children:
             href={item.href}
             onClick={() => setOpen(false)}
             className={`block rounded-xl px-3 py-2.5 text-sm font-medium ${
-              active(pathname, item.href) ? "bg-white/10 text-white shadow-[inset_3px_0_0_#d4af37]" : "text-slate-300 hover:bg-white/5 hover:text-white"
+              active(pathname, item.href) ? "bg-white/10 text-white shadow-[inset_3px_0_0_#e11d2e]" : "text-slate-300 hover:bg-white/5 hover:text-white"
             }`}
           >
             {item.label}
           </Link>
         ))}
         {session.user.isSuperAdmin ? (
-          <Link href="/admin" onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-medium text-[#d4af37] hover:bg-white/5">
+          <Link href="/admin" onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-medium text-[#e11d2e] hover:bg-white/5">
             Platform admin
           </Link>
         ) : null}
@@ -81,17 +82,17 @@ export function Shell({ session, children }: { session: ClientSession; children:
 
   return (
     <SessionProvider value={session}>
-      <div className="min-h-screen bg-[#f4f1ea] text-[#142033] md:grid md:grid-cols-[248px_1fr]">
-        <aside className="hidden bg-[#0f172a] md:block">{nav}</aside>
+      <div className="min-h-screen bg-[#070707] text-[#f4f4f4] md:grid md:grid-cols-[248px_1fr]">
+        <aside className="hidden bg-[#050505] md:block">{nav}</aside>
         {open ? (
           <div className="fixed inset-0 z-40 md:hidden">
             <button className="absolute inset-0 bg-black/50" aria-label="Close menu" onClick={() => setOpen(false)} />
-            <aside className="relative h-full w-[248px] bg-[#0f172a]">{nav}</aside>
+            <aside className="relative h-full w-[248px] bg-[#050505]">{nav}</aside>
           </div>
         ) : null}
         <div className="min-w-0">
-          <header className="flex items-center justify-between border-b border-[#e6dfd2] bg-white/80 px-4 py-3 md:hidden">
-            <button className="rounded-lg border border-[#e4dccb] px-3 py-1.5 text-sm" onClick={() => setOpen(true)}>
+          <header className="flex items-center justify-between border-b border-[#2c2c2c] bg-[#141414]/90 px-4 py-3 md:hidden">
+            <button className="rounded-lg border border-[#333333] px-3 py-1.5 text-sm" onClick={() => setOpen(true)}>
               Menu
             </button>
             <p className="truncate text-sm font-semibold">{workspace?.name}</p>

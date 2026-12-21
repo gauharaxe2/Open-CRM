@@ -1,12 +1,12 @@
 import type { ButtonHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes, InputHTMLAttributes } from "react";
 
 export const fieldClass =
-  "w-full rounded-xl border border-[#e4dccb] bg-white px-3 py-2.5 text-[15px] text-[#142033] outline-none focus:border-[#0f172a] focus:ring-2 focus:ring-[#d4af37]/40";
+  "w-full rounded-xl border border-[#333333] bg-[#141414] px-3 py-2.5 text-[15px] text-[#f4f4f4] outline-none focus:border-[#e11d2e] focus:ring-2 focus:ring-[#e11d2e]/40";
 
 const buttonStyles = {
-  primary: "bg-[#0f172a] text-white hover:bg-[#1e293b]",
-  gold: "bg-[#d4af37] text-[#0f172a] hover:bg-[#e1c15a]",
-  ghost: "border border-[#e4dccb] bg-white text-[#142033] hover:bg-[#faf7f2]",
+  primary: "bg-[#e11d2e] text-white hover:bg-[#ff3b45]",
+  gold: "bg-[#e11d2e] text-white hover:bg-[#ff3b45]",
+  ghost: "border border-[#333333] bg-[#141414] text-[#f4f4f4] hover:bg-[#1a1a1a]",
   danger: "bg-[#fff1f2] text-[#9f1239] hover:bg-[#ffe4e6]",
 };
 
@@ -28,9 +28,9 @@ export function Button({
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="block text-sm">
-      <span className="mb-1.5 block font-medium text-[#142033]">{label}</span>
+      <span className="mb-1.5 block font-medium text-[#f4f4f4]">{label}</span>
       {children}
-      {hint ? <span className="mt-1 block text-xs text-[#5c6b7a]">{hint}</span> : null}
+      {hint ? <span className="mt-1 block text-xs text-[#a3a3a3]">{hint}</span> : null}
     </label>
   );
 }
@@ -61,11 +61,11 @@ export function Modal({
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center p-3 sm:items-center">
-      <button className="absolute inset-0 bg-[#0f172a]/50" aria-label="Close dialog" onClick={onClose} />
-      <div role="dialog" aria-modal="true" aria-label={title} className="relative z-10 max-h-[90vh] w-full max-w-lg overflow-auto rounded-2xl bg-white p-5 shadow-2xl">
+      <button className="absolute inset-0 bg-black/70" aria-label="Close dialog" onClick={onClose} />
+      <div role="dialog" aria-modal="true" aria-label={title} className="relative z-10 max-h-[90vh] w-full max-w-lg overflow-auto rounded-2xl bg-[#141414] p-5 shadow-2xl">
         <div className="mb-4 flex items-start justify-between gap-4">
-          <h2 className="text-lg font-semibold text-[#0f172a]">{title}</h2>
-          <button className="text-sm text-[#5c6b7a]" onClick={onClose}>
+          <h2 className="text-lg font-semibold text-[#f5f5f5]">{title}</h2>
+          <button className="text-sm text-[#a3a3a3]" onClick={onClose}>
             Close
           </button>
         </div>
@@ -76,7 +76,7 @@ export function Modal({
 }
 
 const badgeTones = {
-  gold: "bg-[#fbf6e6] text-[#8a6a12]",
+  gold: "bg-[#2a1014] text-[#ff6b73]",
   green: "bg-[#ecfdf3] text-[#047857]",
   rose: "bg-[#fff1f2] text-[#be123c]",
   slate: "bg-[#f1f5f9] text-[#334155]",
@@ -101,9 +101,9 @@ export function PageHeader({
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        {eyebrow ? <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#9a7b22]">{eyebrow}</p> : null}
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#0f172a] sm:text-3xl">{title}</h1>
-        {description ? <p className="mt-1 max-w-2xl text-sm text-[#5c6b7a]">{description}</p> : null}
+        {eyebrow ? <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#ff4d57]">{eyebrow}</p> : null}
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#f5f5f5] sm:text-3xl">{title}</h1>
+        {description ? <p className="mt-1 max-w-2xl text-sm text-[#a3a3a3]">{description}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
     </div>
@@ -111,7 +111,7 @@ export function PageHeader({
 }
 
 export function Loading({ label = "Loading" }: { label?: string }) {
-  return <p className="text-sm text-[#5c6b7a]">{label}…</p>;
+  return <p className="text-sm text-[#a3a3a3]">{label}…</p>;
 }
 
 export function ErrorNote({ message }: { message: string }) {
@@ -120,5 +120,5 @@ export function ErrorNote({ message }: { message: string }) {
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-2xl border border-[#e6dfd2] bg-white p-4 shadow-[0_1px_0_rgba(15,23,42,0.03)] ${className}`}>{children}</section>;
+  return <section className={`rounded-2xl border border-[#2c2c2c] bg-[#141414] p-4 shadow-[0_1px_0_rgba(15,23,42,0.03)] ${className}`}>{children}</section>;
 }

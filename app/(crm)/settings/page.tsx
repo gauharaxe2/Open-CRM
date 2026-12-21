@@ -75,7 +75,7 @@ export default function SettingsPage() {
         title="Settings"
         description="Rename stages and fields any time. The industry you started with stays as the origin of the defaults."
         actions={
-          <Link href="/settings/plans" className="rounded-xl border border-[#e4dccb] bg-white px-3.5 py-2.5 text-sm font-semibold">
+          <Link href="/settings/plans" className="rounded-xl border border-[#333333] bg-[#141414] px-3.5 py-2.5 text-sm font-semibold">
             Plans
           </Link>
         }
@@ -102,7 +102,7 @@ export default function SettingsPage() {
                 ))}
               </Select>
             </Field>
-            {profile ? <Button type="submit">Save profile</Button> : <p className="text-xs text-[#5c6b7a]">Admins can edit the profile.</p>}
+            {profile ? <Button type="submit">Save profile</Button> : <p className="text-xs text-[#a3a3a3]">Admins can edit the profile.</p>}
           </form>
         </Card>
         <Card>
@@ -195,7 +195,7 @@ export default function SettingsPage() {
                 <option value="text">text</option>
                 <option value="number">number</option>
               </Select>
-              <span className="text-xs text-[#5c6b7a]">{field.key}</span>
+              <span className="text-xs text-[#a3a3a3]">{field.key}</span>
               {pipeline ? (
                 <>
                   <Button variant="ghost" onClick={() => void reorderFields(index, -1)}>

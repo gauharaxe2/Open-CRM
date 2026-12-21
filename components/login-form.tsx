@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { BrandLogo } from "./brand-logo";
 import { api, go } from "@/lib/client";
 import { Button, ErrorNote, Field, TextInput } from "./ui";
 
@@ -31,9 +32,10 @@ export function LoginForm() {
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
-      <section className="hidden bg-[#0f172a] text-white lg:flex lg:flex-col lg:justify-between lg:p-12">
+      <section className="hidden bg-[#050505] text-white lg:flex lg:flex-col lg:justify-between lg:p-12">
         <div>
-          <p className="text-sm font-semibold text-[#d4af37]">Open-CRM</p>
+          <BrandLogo size={112} />
+          <p className="mt-3 text-sm font-semibold text-[#e11d2e]">Open-CRM</p>
           <p className="mt-1 text-xs text-slate-400">by Axe&apos;s Era Enterprises</p>
           <h1 className="mt-6 max-w-md text-4xl font-semibold tracking-tight">One product for a Multan desk and a New York desk.</h1>
           <p className="mt-4 max-w-md text-slate-300">Each workspace keeps its own pipeline, currency, and team. No database to configure.</p>
@@ -41,11 +43,16 @@ export function LoginForm() {
       </section>
       <section className="flex items-center justify-center px-4 py-10">
         <div className="w-full max-w-md">
-          <p className="text-sm font-semibold text-[#9a7b22] lg:hidden">Open-CRM</p>
-          <p className="text-xs text-[#5c6b7a] lg:hidden">by Axe&apos;s Era Enterprises</p>
-          <h2 className="mt-2 text-3xl font-semibold text-[#0f172a]">Sign in</h2>
-          <p className="mt-1 text-sm text-[#5c6b7a]">
-            New business? <Link href="/signup" className="font-semibold text-[#0f172a]">Create a workspace</Link>
+          <div className="mb-3 flex items-center gap-3 lg:hidden">
+            <BrandLogo size={56} />
+            <div>
+              <p className="text-sm font-semibold text-[#ff4d57]">Open-CRM</p>
+              <p className="text-xs text-[#a3a3a3]">by Axe&apos;s Era Enterprises</p>
+            </div>
+          </div>
+          <h2 className="mt-2 text-3xl font-semibold text-[#f5f5f5]">Sign in</h2>
+          <p className="mt-1 text-sm text-[#a3a3a3]">
+            New business? <Link href="/signup" className="font-semibold text-[#f5f5f5]">Create a workspace</Link>
           </p>
           <form className="mt-6 space-y-4" onSubmit={(event) => void submit(event)}>
             <Field label="Email">

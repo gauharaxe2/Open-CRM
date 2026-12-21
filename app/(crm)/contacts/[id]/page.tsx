@@ -121,7 +121,7 @@ export default function ContactDetailPage() {
 
   return (
     <div>
-      <Link href="/contacts" className="text-sm font-semibold text-[#9a7b22]">
+      <Link href="/contacts" className="text-sm font-semibold text-[#ff4d57]">
         Back to contacts
       </Link>
       <div className="mt-3 grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
@@ -184,7 +184,7 @@ export default function ContactDetailPage() {
         </Card>
         <div className="space-y-4">
           <Card>
-            <h2 className="font-semibold text-[#0f172a]">WhatsApp</h2>
+            <h2 className="font-semibold text-[#f5f5f5]">WhatsApp</h2>
             <div className="mt-3">
               <MessageStudio
                 contacts={[{ id: contact.id, name: contact.name, phone: contact.phone, company: contact.company }]}
@@ -196,21 +196,21 @@ export default function ContactDetailPage() {
             </div>
           </Card>
           <Card>
-            <h2 className="font-semibold text-[#0f172a]">Deals</h2>
+            <h2 className="font-semibold text-[#f5f5f5]">Deals</h2>
             <ul className="mt-3 space-y-2 text-sm">
               {bundle.deals.map((deal) => (
                 <li key={deal.id} className="flex items-center justify-between gap-3">
                   <span>
                     {deal.title}
-                    <span className="block text-xs text-[#5c6b7a]">{stageName(deal.stageId)}</span>
+                    <span className="block text-xs text-[#a3a3a3]">{stageName(deal.stageId)}</span>
                   </span>
                   <span className="tabular-nums">{money(deal.amount, bundle.currency)}</span>
                 </li>
               ))}
-              {bundle.deals.length === 0 ? <li className="text-[#5c6b7a]">No deals yet.</li> : null}
+              {bundle.deals.length === 0 ? <li className="text-[#a3a3a3]">No deals yet.</li> : null}
             </ul>
             {bundle.tasks.length > 0 ? (
-              <div className="mt-4 border-t border-[#e6dfd2] pt-3">
+              <div className="mt-4 border-t border-[#2c2c2c] pt-3">
                 <h3 className="text-sm font-semibold">Tasks</h3>
                 <ul className="mt-2 space-y-1 text-sm">
                   {bundle.tasks.map((task) => (
@@ -226,16 +226,16 @@ export default function ContactDetailPage() {
         </div>
       </div>
       <Card className="mt-4">
-        <h2 className="font-semibold text-[#0f172a]">Notes</h2>
+        <h2 className="font-semibold text-[#f5f5f5]">Notes</h2>
         <form className="mt-3 flex flex-col gap-2 sm:flex-row" onSubmit={(event) => void addNote(event)}>
           <TextArea value={note} onChange={(event) => setNote(event.target.value)} placeholder="What happened?" />
           <Button type="submit">Add note</Button>
         </form>
         <ul className="mt-4 space-y-3">
           {bundle.notes.map((item) => (
-            <li key={item.id} className="rounded-xl bg-[#faf7f2] px-3 py-2">
+            <li key={item.id} className="rounded-xl bg-[#1a1a1a] px-3 py-2">
               <p className="text-sm">{item.body}</p>
-              <p className="mt-1 text-xs text-[#5c6b7a]">
+              <p className="mt-1 text-xs text-[#a3a3a3]">
                 {item.authorName} · {formatWhen(item.createdAt, workspace.timezone)}
                 {item.authorId === user.id || can(role, "delete") ? (
                   <button

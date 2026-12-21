@@ -78,7 +78,7 @@ export default function TasksPage() {
           <button
             key={item}
             onClick={() => setFilter(item)}
-            className={`rounded-full px-3 py-1.5 text-sm font-semibold capitalize ${filter === item ? "bg-[#0f172a] text-white" : "bg-white text-[#142033]"}`}
+            className={`rounded-full px-3 py-1.5 text-sm font-semibold capitalize ${filter === item ? "bg-[#e11d2e] text-white" : "bg-[#141414] text-[#f4f4f4]"}`}
           >
             {item} · {counts[item]}
           </button>
@@ -86,12 +86,12 @@ export default function TasksPage() {
       </div>
       <ul className="space-y-2">
         {rows.map((task) => (
-          <li key={task.id} className="flex flex-col gap-3 rounded-2xl border border-[#e6dfd2] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+          <li key={task.id} className="flex flex-col gap-3 rounded-2xl border border-[#2c2c2c] bg-[#141414] p-4 sm:flex-row sm:items-center sm:justify-between">
             <label className="flex items-start gap-3">
               <input type="checkbox" className="mt-1" checked={task.status === "DONE"} onChange={() => void toggle(task)} aria-label={`Complete ${task.title}`} />
               <span>
                 <span className="block font-semibold">{task.title}</span>
-                <span className="text-xs text-[#5c6b7a]">
+                <span className="text-xs text-[#a3a3a3]">
                   {formatWhen(task.dueAt, data.timezone)}
                   {task.contactName ? ` · ${task.contactName}` : ""}
                   {task.dealTitle ? ` · ${task.dealTitle}` : ""}
@@ -101,7 +101,7 @@ export default function TasksPage() {
             </label>
             <div className="flex items-center gap-2">
               <Badge tone={task.priority === "HIGH" ? "rose" : task.priority === "MEDIUM" ? "gold" : "slate"}>{task.priority}</Badge>
-              <button className="text-sm font-semibold text-[#9a7b22]" onClick={() => setEditing(task)}>
+              <button className="text-sm font-semibold text-[#ff4d57]" onClick={() => setEditing(task)}>
                 Edit
               </button>
               {can(role, "delete") ? (
@@ -115,7 +115,7 @@ export default function TasksPage() {
             </div>
           </li>
         ))}
-        {rows.length === 0 ? <li className="text-sm text-[#5c6b7a]">Nothing in {filter}.</li> : null}
+        {rows.length === 0 ? <li className="text-sm text-[#a3a3a3]">Nothing in {filter}.</li> : null}
       </ul>
       <TaskModal
         open={open || Boolean(editing)}

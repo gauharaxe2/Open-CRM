@@ -3,6 +3,7 @@
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, go } from "@/lib/client";
+import { BrandLogo } from "@/components/brand-logo";
 import { Button, ErrorNote, Field, TextInput } from "@/components/ui";
 
 export function InviteForm() {
@@ -38,10 +39,13 @@ export function InviteForm() {
 
   return (
     <div className="mx-auto max-w-md px-4 py-16">
-      <p className="text-sm font-semibold text-[#9a7b22]">Open-CRM invite</p>
-      <h1 className="mt-2 text-3xl font-semibold text-[#0f172a]">{preview ? preview.workspaceName : "Join a workspace"}</h1>
+      <div className="mb-3 flex items-center gap-3">
+        <BrandLogo size={56} />
+        <p className="text-sm font-semibold text-[#ff4d57]">Open-CRM invite</p>
+      </div>
+      <h1 className="mt-2 text-3xl font-semibold text-[#f5f5f5]">{preview ? preview.workspaceName : "Join a workspace"}</h1>
       {preview ? (
-        <p className="mt-2 text-sm text-[#5c6b7a]">
+        <p className="mt-2 text-sm text-[#a3a3a3]">
           {preview.email} is invited as {preview.role.toLowerCase()}.
           {preview.expired ? " This invite is no longer valid." : " If this email already has a password, enter that password."}
         </p>
