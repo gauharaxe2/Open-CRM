@@ -20,7 +20,7 @@ export default function HomePage() {
         <div className="flex min-w-0 items-center gap-3">
           <BrandLogo size={96} />
           <div>
-            <p className="whitespace-nowrap font-semibold leading-tight text-white">Open-CRM</p>
+            <p className="whitespace-nowrap font-semibold leading-tight text-white">AI CRM SPACE</p>
             <p className="text-[11px] leading-snug text-slate-400 sm:whitespace-nowrap sm:text-xs">by Axe&apos;s Era Enterprises</p>
           </div>
         </div>
@@ -45,7 +45,7 @@ export default function HomePage() {
               A CRM that starts from the way your industry already sells.
             </h1>
             <p className="mt-4 max-w-xl text-lg text-[var(--muted)]">
-              Open-CRM keeps each business in its own workspace, with a pipeline, contacts, tasks, inbox, and WhatsApp follow-up ready on the first day. Every package starts with 7 days free.
+              AI CRM SPACE is an open crm for the public. Each business keeps its own workspace, with a pipeline, contacts, tasks, inbox, and WhatsApp follow-up ready on the first day. Every package starts with 7 days free.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link href="/login" className="rounded-xl bg-[#e11d2e] px-4 py-3 text-sm font-semibold text-white">

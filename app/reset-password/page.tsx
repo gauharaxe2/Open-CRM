@@ -14,14 +14,11 @@ function ResetInner() {
   const [email, setEmail] = useState("");
   const [expired, setExpired] = useState(false);
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(token ? "" : "This reset link is missing a token.");
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
-    if (!token) {
-      setError("This reset link is missing a token.");
-      return;
-    }
+    if (!token) return;
     void api<{ email: string; expired: boolean }>(`/api/auth/reset-password/${token}`)
       .then((preview) => {
         setEmail(preview.email);
@@ -49,7 +46,7 @@ function ResetInner() {
         <div className="mx-auto flex max-w-md items-center justify-between gap-3 px-4 py-5">
           <Link href="/" className="flex items-center gap-3 text-white">
             <BrandLogo size={72} />
-            <span className="text-sm font-semibold">Open-CRM</span>
+            <span className="text-sm font-semibold">AI CRM SPACE</span>
           </Link>
           <ThemeToggle tone="header" />
         </div>

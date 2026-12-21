@@ -284,6 +284,9 @@ async function login(req: NextRequest) {
   const body = await readBody(req);
   const email = emailOf(body.email);
   const password = typeof body.password === "string" ? body.password : "";
+  if (await store.googleOnlyAccount(email)) {
+    throw new HttpError(401, "This account uses Google sign-in. Continue with Google.");
+  }
   const auth = await store.authenticate(email, password);
   if (!auth) throw new HttpError(401, "Email or password is not correct");
   return issue(req, auth.user.id, auth.workspaceId, auth.user.isSuperAdmin, safeNext(body.next));

@@ -40,7 +40,7 @@ import type {
 } from "./types";
 
 /**
- * Persistence boundary for Open-CRM.
+ * Persistence boundary for AI CRM SPACE.
  * Firestore is used when Firebase Admin credentials are set. Otherwise the app
  * falls back to Vercel Blob or a local JSON file so previews and local dev keep working.
  */
@@ -192,9 +192,17 @@ export async function readSessionContext(userId: string, workspaceId: string | n
   });
 }
 
+export async function googleOnlyAccount(email: string) {
+  return viewDb((db) => {
+    const user = db.users.find((item) => item.email === email);
+    return Boolean(user && user.googleSub && !user.passwordHash);
+  });
+}
+
 export async function authenticate(email: string, password: string) {
   const user = await viewDb((db) => db.users.find((item) => item.email === email) ?? null);
   if (!user) return null;
+  if (!user.passwordHash) return null;
   const ok = await verifyPassword(password, user.passwordHash);
   if (!ok) return null;
   const membership = await viewDb(
@@ -223,6 +231,68 @@ export async function signup(input: {
       email: input.email,
       name: input.name,
       passwordHash,
+      googleSub: null,
+      isSuperAdmin: false,
+      createdAt: nowIso(),
+    };
+    db.users.push(user);
+    const { workspace } = provisionWorkspace(db, {
+      name: input.workspaceName,
+      industry: input.industry,
+      currency: input.currency,
+      timezone: input.timezone,
+      ownerId: user.id,
+      planTier: input.planTier,
+      planStatus: "TRIAL",
+    });
+    return { user: publicUser(user), workspaceId: workspace.id };
+  });
+}
+
+export async function findGoogleAccount(email: string, googleSub: string) {
+  return viewDb((db) => {
+    const user = db.users.find((item) => item.googleSub === googleSub || item.email === email) ?? null;
+    if (!user) return null;
+    const membership = db.memberships.find((item) => item.userId === user.id) ?? null;
+    return { user: publicUser(user), workspaceId: membership?.workspaceId ?? null, googleSub: user.googleSub };
+  });
+}
+
+export async function linkGoogleAccount(email: string, googleSub: string, name: string) {
+  return updateDb((db) => {
+    const user = db.users.find((item) => item.email === email);
+    if (!user) throw new HttpError(404, "Account not found");
+    if (user.isSuperAdmin) throw new HttpError(400, "That email belongs to the platform admin");
+    if (user.googleSub && user.googleSub !== googleSub) {
+      throw new HttpError(409, "That email is already linked to a different Google account");
+    }
+    user.googleSub = googleSub;
+    if (!user.name && name) user.name = name;
+    const membership = db.memberships.find((item) => item.userId === user.id) ?? null;
+    return { user: publicUser(user), workspaceId: membership?.workspaceId ?? null };
+  });
+}
+
+export async function signupWithGoogle(input: {
+  name: string;
+  email: string;
+  googleSub: string;
+  workspaceName: string;
+  industry: IndustryTemplate;
+  currency: Currency;
+  timezone: string;
+  planTier: PlanTier;
+}) {
+  return updateDb((db) => {
+    if (db.users.some((user) => user.email === input.email || user.googleSub === input.googleSub)) {
+      throw new HttpError(409, "An account with that Google email already exists. Sign in instead.");
+    }
+    const user: User = {
+      id: newId(),
+      email: input.email,
+      name: input.name,
+      passwordHash: "",
+      googleSub: input.googleSub,
       isSuperAdmin: false,
       createdAt: nowIso(),
     };
@@ -986,7 +1056,7 @@ export async function addMember(
     if (existing?.workspaceId === workspaceId) throw new HttpError(409, "That person is already on this workspace");
     if (existing) throw new HttpError(409, "That email already belongs to another workspace");
     if (!user) {
-      user = { id: newId(), email: input.email, name: input.name, passwordHash, isSuperAdmin: false, createdAt: nowIso() };
+      user = { id: newId(), email: input.email, name: input.name, passwordHash, googleSub: null, isSuperAdmin: false, createdAt: nowIso() };
       db.users.push(user);
     }
     const membership: Membership = { id: newId(), workspaceId, userId: user.id, role: input.memberRole, createdAt: nowIso() };
@@ -1095,7 +1165,7 @@ export async function acceptInvite(token: string, name: string, password: string
         db.memberships.push({ id: newId(), workspaceId: invite.workspaceId, userId: user.id, role: invite.role, createdAt: nowIso() });
       }
     } else {
-      user = { id: newId(), email: invite.email, name, passwordHash, isSuperAdmin: false, createdAt: nowIso() };
+      user = { id: newId(), email: invite.email, name, passwordHash, googleSub: null, isSuperAdmin: false, createdAt: nowIso() };
       db.users.push(user);
       db.memberships.push({ id: newId(), workspaceId: invite.workspaceId, userId: user.id, role: invite.role, createdAt: nowIso() });
     }
@@ -1535,8 +1605,8 @@ export async function requestPasswordReset(email: string, origin: string, create
     try {
       await sendMail({
         to: created.email,
-        subject: "Reset your Open-CRM password",
-        text: `Hello ${created.name},\n\nUse this one-time link to reset your Open-CRM password. It expires in 1 hour.\n\n${resetUrl}\n\nIf you did not ask for this, you can ignore this email.`,
+        subject: "Reset your AI CRM SPACE password",
+        text: `Hello ${created.name},\n\nUse this one-time link to reset your AI CRM SPACE password. It expires in 1 hour.\n\n${resetUrl}\n\nIf you did not ask for this, you can ignore this email.`,
       });
       return { ok: true, emailed: true, adminAssisted: false, resetUrl: null as string | null };
     } catch (error) {

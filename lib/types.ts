@@ -88,6 +88,7 @@ export type User = {
   email: string;
   name: string;
   passwordHash: string;
+  googleSub: string | null;
   isSuperAdmin: boolean;
   createdAt: string;
 };

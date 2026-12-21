@@ -50,6 +50,7 @@ export async function ensureDeveloperAdmin(db: Database) {
     email,
     name,
     passwordHash: await hashPassword(password),
+    googleSub: null,
     isSuperAdmin: true,
     createdAt: nowIso(),
   });

@@ -180,7 +180,7 @@ function PlansInner() {
       <Card className="mt-4">
         <h2 className="text-lg font-semibold text-[var(--ink)]">Pay with Safepay</h2>
         <p className="mt-2 text-sm text-[var(--muted)]">
-          Clients pay the monthly plan on Safepay hosted checkout. Card details are entered on Safepay, not in Open-CRM. Apple Pay and Google Pay appear on that checkout page when Safepay has enabled them for the merchant account. Safepay then charges the same plan each month.
+          Clients pay the monthly plan on Safepay hosted checkout. Card details are entered on Safepay, not in AI CRM SPACE. Apple Pay and Google Pay appear on that checkout page when Safepay has enabled them for the merchant account. Safepay then charges the same plan each month.
         </p>
         {billing.subscriptionStatus === "active" ? (
           <p className="mt-3 text-sm text-[var(--ink)]">Safepay subscription is active.</p>

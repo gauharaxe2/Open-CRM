@@ -10,7 +10,7 @@ export function emailSetupNotice() {
 }
 
 function fromAddress() {
-  return (process.env.EMAIL_FROM || process.env.SMTP_FROM || "Open-CRM <noreply@localhost>").trim();
+  return (process.env.EMAIL_FROM || process.env.SMTP_FROM || "AI CRM SPACE <noreply@localhost>").trim();
 }
 
 export async function sendMail(input: { to: string; subject: string; text: string; html?: string }) {
