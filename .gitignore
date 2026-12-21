@@ -37,6 +37,7 @@ yarn-error.log*
 # local file store — created when the app starts, replaced by a database later
 /data/store.json
 /data/*.tmp
+/data/*.bak
 
 # firebase
 .firebase/

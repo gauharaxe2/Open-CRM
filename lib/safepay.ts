@@ -11,6 +11,9 @@ export type SafepayEvent = {
     reference?: string;
     status?: string;
     transaction_id?: string;
+    amount?: number | string;
+    currency?: string;
+    cancel_at_period_end?: boolean;
     current_period_end_date?: { seconds?: number };
   };
 };
@@ -21,6 +24,10 @@ function envName() {
 
 export function safepayConfigured() {
   return Boolean(process.env.SAFEPAY_SECRET_KEY && process.env.SAFEPAY_WEBHOOK_SECRET);
+}
+
+export function safepayWebhookConfigured() {
+  return Boolean(process.env.SAFEPAY_WEBHOOK_SECRET);
 }
 
 export function safepaySetupError() {
@@ -119,6 +126,20 @@ export function verifySafepaySignature(rawBody: string, signature: string | null
   } catch {
     return false;
   }
+}
+
+export async function updateSafepaySubscription(subscriptionId: string, patch: { cancel_at_period_end?: boolean }) {
+  return safepayFetch(`/client/subscriptions/v1/${subscriptionId}`, {
+    method: "PUT",
+    body: JSON.stringify(patch),
+  });
+}
+
+export async function cancelSafepaySubscription(subscriptionId: string) {
+  return safepayFetch(`/client/subscriptions/v1/${subscriptionId}/cancel`, {
+    method: "POST",
+    body: "{}",
+  });
 }
 
 export function periodEndIso(seconds: number | undefined) {

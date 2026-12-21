@@ -1,8 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Authenticated screens stream behind Suspense. There is no database client.
+  // Authenticated screens stream behind Suspense.
   cacheComponents: true,
+  serverExternalPackages: ["firebase-admin", "nodemailer"],
   partialPrefetching: true,
   turbopack: {
     rules: {
