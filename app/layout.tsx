@@ -1,6 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { Manrope, Noto_Sans_Arabic } from "next/font/google";
 import { PoweredBy } from "@/components/powered-by";
+import { PwaRegister } from "@/components/pwa-register";
 import "./globals.css";
 
 const sans = Manrope({ subsets: ["latin"], variable: "--font-manrope" });
@@ -13,6 +15,21 @@ const urdu = Noto_Sans_Arabic({
 export const metadata: Metadata = {
   title: "Open-CRM",
   description: "Multi-workspace CRM for Pakistan and international teams.",
+  applicationName: "Open-CRM",
+  appleWebApp: {
+    capable: true,
+    title: "Open-CRM",
+    statusBarStyle: "black-translucent",
+  },
+  icons: {
+    apple: "/icons/apple-touch-icon.png",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#050505",
+  width: "device-width",
+  initialScale: 1,
 };
 
 const themeScript = `(function(){try{var t=localStorage.getItem("oc-theme");if(t!=="light"&&t!=="dark")t="dark";document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme="dark";}})();`;
@@ -25,7 +42,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-full antialiased">
         {children}
-        <PoweredBy />
+        <Suspense fallback={null}>
+          <PoweredBy />
+        </Suspense>
+        <PwaRegister />
       </body>
     </html>
   );

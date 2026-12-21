@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useLoad } from "@/components/use-load";
 import { Button, Card, ErrorNote, Field, Loading, PageHeader, Select, TextInput } from "@/components/ui";
 import { api } from "@/lib/client";
+import { PLANS } from "@/lib/plans";
 import { PLAN_STATUSES, PLAN_TIERS, type PlanStatus, type PlanTier } from "@/lib/types";
 
 type Row = {
@@ -191,7 +192,9 @@ function WorkspaceRow({ row, onSave }: { row: Row; onSave: (row: Row, tier: Plan
       <td className="px-4 py-3">
         <Select aria-label={`Plan for ${row.name}`} value={tier} onChange={(event) => setTier(event.target.value as PlanTier)}>
           {PLAN_TIERS.map((item) => (
-            <option key={item}>{item}</option>
+            <option key={item} value={item}>
+              {PLANS[item].name} · ${PLANS[item].priceUsd}
+            </option>
           ))}
         </Select>
       </td>

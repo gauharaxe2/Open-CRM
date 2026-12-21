@@ -201,7 +201,7 @@ export default function ContactDetailPage() {
               {bundle.deals.map((deal) => (
                 <li key={deal.id} className="flex items-center justify-between gap-3">
                   <span>
-                    {deal.title}
+                    <Link href={`/deals/${deal.id}`}>{deal.title}</Link>
                     <span className="block text-xs text-[var(--muted)]">{stageName(deal.stageId)}</span>
                   </span>
                   <span className="tabular-nums">{money(deal.amount, bundle.currency)}</span>

@@ -5,12 +5,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { useSession } from "@/components/session";
 import { useLoad } from "@/components/use-load";
+import { PlanPicker } from "@/components/plan-picker";
 import { UsageMeters, type UsageMeter } from "@/components/usage-meters";
-import { Badge, Button, Card, ErrorNote, Loading, PageHeader } from "@/components/ui";
+import { Button, Card, ErrorNote, Loading, PageHeader } from "@/components/ui";
 import { api } from "@/lib/client";
 import { can } from "@/lib/permissions";
 import { PLANS } from "@/lib/plans";
-import { PLAN_TIERS, type PlanStatus, type PlanTier } from "@/lib/types";
+import { type PlanStatus, type PlanTier } from "@/lib/types";
 
 type Invoice = {
   id: string;
@@ -168,38 +169,13 @@ function PlansInner() {
           <UsageMeters meters={billing.meters} />
         </div>
       </Card>
-      <div className="mt-4 grid gap-3 md:grid-cols-3">
-        {PLAN_TIERS.map((tier) => {
-          const plan = PLANS[tier];
-          const current = billing.planTier === tier && !billing.pendingPlanTier;
-          const pendingSwitch = billing.pendingPlanTier === tier;
-          return (
-            <Card key={tier}>
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-lg font-semibold text-[var(--ink)]">{plan.name}</h2>
-                {current ? <Badge tone="gold">Current</Badge> : null}
-                {pendingSwitch ? <Badge tone="sky">Pending</Badge> : null}
-              </div>
-              <p className="mt-2 text-2xl font-semibold text-[var(--ink)]">
-                ${plan.priceUsd}
-                <span className="text-sm font-medium text-[var(--muted)]">/month</span>
-              </p>
-              <p className="mt-3 text-sm text-[var(--muted)]">{plan.fit}</p>
-              <ul className="mt-3 space-y-1 text-sm text-[var(--muted)]">
-                <li>{plan.limits.seats} {plan.limits.seats === 1 ? "team seat" : "team seats"}</li>
-                <li>{plan.limits.contacts.toLocaleString()} contacts</li>
-                <li>{plan.limits.activeDeals.toLocaleString()} active deals</li>
-                <li>{plan.limits.customFields} custom fields</li>
-                <li>{plan.limits.whatsappTemplates} WhatsApp templates</li>
-              </ul>
-              {admin && !current ? (
-                <Button className="mt-4" disabled={pending} onClick={() => void choose(tier)}>
-                  {PLANS[tier].priceUsd > PLANS[billing.planTier].priceUsd ? "Upgrade" : "Switch plan"}
-                </Button>
-              ) : null}
-            </Card>
-          );
-        })}
+      <div className="mt-4">
+        <PlanPicker
+          currentTier={billing.planTier}
+          pendingTier={billing.pendingPlanTier}
+          onChoose={admin ? (tier) => void choose(tier) : undefined}
+          chooseDisabled={pending}
+        />
       </div>
       <Card className="mt-4">
         <h2 className="text-lg font-semibold text-[var(--ink)]">Pay with Safepay</h2>

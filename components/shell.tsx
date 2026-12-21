@@ -6,11 +6,16 @@ import { useEffect, useState } from "react";
 import { go } from "@/lib/client";
 import { BrandLogo } from "./brand-logo";
 import { ThemeToggle } from "./theme-toggle";
+import { InstallButton } from "./install-button";
 import { SessionProvider } from "./session";
 import type { ClientSession } from "@/lib/types";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard" },
+  { href: "/inbox", label: "Inbox" },
+  { href: "/ai-agent", label: "AI Agent" },
+  { href: "/automations", label: "Automations" },
+  { href: "/quotes", label: "Quotes" },
   { href: "/contacts", label: "Contacts" },
   { href: "/pipeline", label: "Pipeline" },
   { href: "/tasks", label: "Tasks" },
@@ -26,12 +31,31 @@ function active(pathname: string, href: string) {
 export function Shell({ session, children }: { session: ClientSession; children: React.ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [unread, setUnread] = useState(0);
   const workspace = session.workspace;
   const pastDue = workspace?.planStatus === "PAST_DUE";
 
   useEffect(() => {
     if (pastDue && pathname !== "/settings/plans") go("/settings/plans");
   }, [pastDue, pathname]);
+
+  useEffect(() => {
+    let active = true;
+    function loadUnread() {
+      fetch("/api/inbox/summary")
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data: { unread?: number } | null) => {
+          if (active && data && typeof data.unread === "number") setUnread(data.unread);
+        })
+        .catch(() => undefined);
+    }
+    loadUnread();
+    const timer = window.setInterval(loadUnread, 5000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [pathname]);
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -67,7 +91,12 @@ export function Shell({ session, children }: { session: ClientSession; children:
               active(pathname, item.href) ? "bg-white/10 text-white shadow-[inset_3px_0_0_#e11d2e]" : "text-slate-300 hover:bg-white/5 hover:text-white"
             }`}
           >
-            {item.label}
+            <span className="flex items-center justify-between gap-2">
+              {item.label}
+              {item.href === "/inbox" && unread > 0 ? (
+                <span className="rounded-full bg-[#e11d2e] px-2 py-0.5 text-[11px] font-semibold text-white">{unread}</span>
+              ) : null}
+            </span>
           </Link>
         ))}
         {session.user.isSuperAdmin ? (
@@ -79,8 +108,9 @@ export function Shell({ session, children }: { session: ClientSession; children:
       <div className="border-t border-white/10 p-4">
         <p className="truncate text-sm font-medium text-white">{session.user.name}</p>
         <p className="truncate text-xs text-slate-400">{session.role}</p>
-        <div className="mt-3">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <ThemeToggle tone="header" />
+          <InstallButton tone="header" />
         </div>
         <button className="mt-3 text-sm text-slate-300 hover:text-white" onClick={() => void logout()}>
           Sign out
@@ -105,7 +135,10 @@ export function Shell({ session, children }: { session: ClientSession; children:
               Menu
             </button>
             <p className="truncate text-sm font-semibold">{workspace?.name}</p>
-            <ThemeToggle tone="header" />
+            <div className="flex items-center gap-2">
+              <InstallButton tone="header" />
+              <ThemeToggle tone="header" />
+            </div>
           </header>
           {workspace?.planStatus === "SUSPENDED" ? (
             <div className="border-b border-[#fecdd3] bg-[#fff1f2] px-4 py-2 text-sm text-[#9f1239]">
