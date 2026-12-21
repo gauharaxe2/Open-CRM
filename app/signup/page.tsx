@@ -39,7 +39,7 @@ export default function SignupPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
       <Link href="/" className="inline-flex items-center gap-3 text-[#f5f5f5]">
-        <BrandLogo size={56} />
+        <BrandLogo size={96} />
         <span>
           <span className="block text-sm font-semibold leading-tight">Open-CRM</span>
           <span className="block text-xs text-[#a3a3a3]">by Axe&apos;s Era Enterprises</span>

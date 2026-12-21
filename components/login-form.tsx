@@ -34,7 +34,7 @@ export function LoginForm() {
     <div className="grid min-h-screen lg:grid-cols-2">
       <section className="hidden bg-[#050505] text-white lg:flex lg:flex-col lg:justify-between lg:p-12">
         <div>
-          <BrandLogo size={112} />
+          <BrandLogo size={180} />
           <p className="mt-3 text-sm font-semibold text-[#e11d2e]">Open-CRM</p>
           <p className="mt-1 text-xs text-slate-400">by Axe&apos;s Era Enterprises</p>
           <h1 className="mt-6 max-w-md text-4xl font-semibold tracking-tight">One product for a Multan desk and a New York desk.</h1>
@@ -44,7 +44,7 @@ export function LoginForm() {
       <section className="flex items-center justify-center px-4 py-10">
         <div className="w-full max-w-md">
           <div className="mb-3 flex items-center gap-3 lg:hidden">
-            <BrandLogo size={56} />
+            <BrandLogo size={88} />
             <div>
               <p className="text-sm font-semibold text-[#ff4d57]">Open-CRM</p>
               <p className="text-xs text-[#a3a3a3]">by Axe&apos;s Era Enterprises</p>

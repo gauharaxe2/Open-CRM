@@ -40,7 +40,7 @@ export function InviteForm() {
   return (
     <div className="mx-auto max-w-md px-4 py-16">
       <div className="mb-3 flex items-center gap-3">
-        <BrandLogo size={56} />
+        <BrandLogo size={88} />
         <p className="text-sm font-semibold text-[#ff4d57]">Open-CRM invite</p>
       </div>
       <h1 className="mt-2 text-3xl font-semibold text-[#f5f5f5]">{preview ? preview.workspaceName : "Join a workspace"}</h1>

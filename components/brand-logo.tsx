@@ -1,4 +1,4 @@
-export function BrandLogo({ size = 48 }: { size?: number }) {
+export function BrandLogo({ size = 88 }: { size?: number }) {
   return (
     // The mark is a local file, so a plain image avoids the image optimizer.
     // eslint-disable-next-line @next/next/no-img-element

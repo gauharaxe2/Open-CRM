@@ -14,9 +14,9 @@ export default function HomePage() {
     <div className="min-h-screen bg-[#070707] text-[#f4f4f4]">
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-5">
         <div className="flex items-center gap-3">
-          <BrandLogo size={56} />
-          <div className="max-w-[9.2rem] sm:max-w-none">
-            <p className="font-semibold leading-tight text-[#f5f5f5]">Open-CRM</p>
+          <BrandLogo size={96} />
+          <div>
+            <p className="whitespace-nowrap font-semibold leading-tight text-[#f5f5f5]">Open-CRM</p>
             <p className="text-[11px] leading-snug text-[#a3a3a3] sm:whitespace-nowrap sm:text-xs">by Axe&apos;s Era Enterprises</p>
           </div>
         </div>
