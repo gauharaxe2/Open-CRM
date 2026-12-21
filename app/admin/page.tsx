@@ -56,16 +56,16 @@ export default function AdminPage() {
       <PageHeader eyebrow="Super admin" title="All workspaces" description="Change a plan label or pause a workspace. This screen does not bill anyone." />
       <div className="mb-6 grid gap-3 sm:grid-cols-4">
         {cards.map(([label, value]) => (
-          <div key={label} className="rounded-2xl border border-[#2c2c2c] bg-[#141414] p-4">
-            <p className="text-xs uppercase tracking-wide text-[#a3a3a3]">{label}</p>
+          <div key={label} className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4">
+            <p className="text-xs uppercase tracking-wide text-[var(--muted)]">{label}</p>
             <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
           </div>
         ))}
       </div>
-      {notice ? <p className="mb-3 text-sm text-[#f5f5f5]">{notice}</p> : null}
-      <div className="overflow-x-auto rounded-2xl border border-[#2c2c2c] bg-[#141414]">
+      {notice ? <p className="mb-3 text-sm text-[var(--ink)]">{notice}</p> : null}
+      <div className="overflow-x-auto rounded-2xl border border-[var(--line)] bg-[var(--card)]">
         <table className="min-w-full text-left text-sm">
-          <thead className="border-b border-[#2c2c2c] text-xs uppercase tracking-wide text-[#a3a3a3]">
+          <thead className="border-b border-[var(--line)] text-xs uppercase tracking-wide text-[var(--muted)]">
             <tr>
               <th className="px-4 py-3">Workspace</th>
               <th className="px-4 py-3">Owner</th>
@@ -90,18 +90,18 @@ function WorkspaceRow({ row, onSave }: { row: Row; onSave: (row: Row, tier: Plan
   const [tier, setTier] = useState(row.planTier);
   const [status, setStatus] = useState(row.planStatus);
   return (
-    <tr className="border-b border-[#242424] last:border-0">
+    <tr className="border-b border-[var(--line)] last:border-0">
       <td className="px-4 py-3">
         <p className="font-semibold">{row.name}</p>
-        <p className="text-xs text-[#a3a3a3]">
+        <p className="text-xs text-[var(--muted)]">
           {row.industryTemplate} · {row.currency}
         </p>
       </td>
       <td className="px-4 py-3">
         <p>{row.ownerName}</p>
-        <p className="text-xs text-[#a3a3a3]">{row.ownerEmail}</p>
+        <p className="text-xs text-[var(--muted)]">{row.ownerEmail}</p>
       </td>
-      <td className="px-4 py-3 text-xs text-[#a3a3a3]">
+      <td className="px-4 py-3 text-xs text-[var(--muted)]">
         {row.members} people · {row.contacts} contacts · {row.deals} deals
       </td>
       <td className="px-4 py-3">

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { BrandLogo } from "./brand-logo";
+import { ThemeToggle } from "./theme-toggle";
 import { api, go } from "@/lib/client";
 import { Button, ErrorNote, Field, TextInput } from "./ui";
 
@@ -31,6 +32,17 @@ export function LoginForm() {
   }
 
   return (
+    <div className="min-h-screen">
+    <header className="flex items-center justify-between gap-3 bg-black px-4 py-4 text-white lg:hidden">
+      <div className="flex items-center gap-3">
+        <BrandLogo size={72} />
+        <div>
+          <p className="text-sm font-semibold text-white">Open-CRM</p>
+          <p className="text-xs text-slate-400">by Axe&apos;s Era Enterprises</p>
+        </div>
+      </div>
+      <ThemeToggle tone="header" />
+    </header>
     <div className="grid min-h-screen lg:grid-cols-2">
       <section className="hidden bg-[#050505] text-white lg:flex lg:flex-col lg:justify-between lg:p-12">
         <div>
@@ -43,16 +55,12 @@ export function LoginForm() {
       </section>
       <section className="flex items-center justify-center px-4 py-10">
         <div className="w-full max-w-md">
-          <div className="mb-3 flex items-center gap-3 lg:hidden">
-            <BrandLogo size={88} />
-            <div>
-              <p className="text-sm font-semibold text-[#ff4d57]">Open-CRM</p>
-              <p className="text-xs text-[#a3a3a3]">by Axe&apos;s Era Enterprises</p>
-            </div>
+          <div className="mb-4 hidden justify-end lg:flex">
+            <ThemeToggle />
           </div>
-          <h2 className="mt-2 text-3xl font-semibold text-[#f5f5f5]">Sign in</h2>
-          <p className="mt-1 text-sm text-[#a3a3a3]">
-            New business? <Link href="/signup" className="font-semibold text-[#f5f5f5]">Create a workspace</Link>
+          <h2 className="mt-2 text-3xl font-semibold text-[var(--ink)]">Sign in</h2>
+          <p className="mt-1 text-sm text-[var(--muted)]">
+            New business? <Link href="/signup" className="font-semibold text-[var(--ink)]">Create a workspace</Link>
           </p>
           <form className="mt-6 space-y-4" onSubmit={(event) => void submit(event)}>
             <Field label="Email">
@@ -68,6 +76,7 @@ export function LoginForm() {
           </form>
         </div>
       </section>
+    </div>
     </div>
   );
 }

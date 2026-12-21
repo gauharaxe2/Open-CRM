@@ -53,16 +53,16 @@ export default function DashboardPage() {
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {cards.map((card) => (
           <Card key={card.label}>
-            <p className="text-xs font-semibold uppercase tracking-wide text-[#a3a3a3]">{card.label}</p>
-            <p className="mt-2 text-xl font-semibold tabular-nums text-[#f5f5f5]">{card.value}</p>
-            <p className="mt-1 text-xs text-[#a3a3a3]">{card.note}</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">{card.label}</p>
+            <p className="mt-2 text-xl font-semibold tabular-nums text-[var(--ink)]">{card.value}</p>
+            <p className="mt-1 text-xs text-[var(--muted)]">{card.note}</p>
           </Card>
         ))}
       </div>
       <div className="mt-6 grid gap-4 lg:grid-cols-5">
         <Card className="lg:col-span-3">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-semibold text-[#f5f5f5]">Pipeline</h2>
+            <h2 className="font-semibold text-[var(--ink)]">Pipeline</h2>
             <Link href="/pipeline" className="text-sm font-semibold text-[#ff4d57]">
               Open board
             </Link>
@@ -72,11 +72,11 @@ export default function DashboardPage() {
               <div key={stage.id}>
                 <div className="mb-1 flex items-center justify-between text-sm">
                   <span className="font-medium">{stage.name}</span>
-                  <span className="tabular-nums text-[#a3a3a3]">
+                  <span className="tabular-nums text-[var(--muted)]">
                     {stage.count} · {money(stage.value, data.currency)}
                   </span>
                 </div>
-                <div className="h-2 rounded-full bg-[#070707]">
+                <div className="h-2 rounded-full bg-[var(--paper)]">
                   <div className="h-2 rounded-full" style={{ width: `${Math.max(4, (stage.value / max) * 100)}%`, background: stage.color }} />
                 </div>
               </div>
@@ -84,17 +84,17 @@ export default function DashboardPage() {
           </div>
         </Card>
         <Card className="lg:col-span-2">
-          <h2 className="font-semibold text-[#f5f5f5]">Recent activity</h2>
+          <h2 className="font-semibold text-[var(--ink)]">Recent activity</h2>
           <ul className="mt-3 space-y-3">
             {data.activity.map((item) => (
               <li key={item.id} className="border-l-2 border-[#e11d2e] pl-3">
                 <p className="text-sm">{item.message}</p>
-                <p className="text-xs text-[#a3a3a3]">{ago(item.createdAt)}</p>
+                <p className="text-xs text-[var(--muted)]">{ago(item.createdAt)}</p>
               </li>
             ))}
           </ul>
           {data.dueToday.length > 0 ? (
-            <div className="mt-5 border-t border-[#2c2c2c] pt-4">
+            <div className="mt-5 border-t border-[var(--line)] pt-4">
               <h3 className="text-sm font-semibold">Due today</h3>
               <ul className="mt-2 space-y-2">
                 {data.dueToday.map((task) => (

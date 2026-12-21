@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { BrandLogo } from "./brand-logo";
+import { ThemeToggle } from "./theme-toggle";
 import { go } from "@/lib/client";
 import type { ClientSession } from "@/lib/types";
 
@@ -12,7 +13,7 @@ export function AdminShell({ session, children }: { session: ClientSession; chil
   }
 
   return (
-    <div className="min-h-screen bg-[#070707]">
+    <div className="min-h-screen bg-[var(--paper)]">
       <header className="border-b border-white/10 bg-[#050505] text-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4">
           <div className="flex items-center gap-3">
@@ -24,6 +25,7 @@ export function AdminShell({ session, children }: { session: ClientSession; chil
           </div>
           <div className="flex items-center gap-4 text-sm">
             <span className="hidden text-slate-300 sm:inline">{session.user.email}</span>
+            <ThemeToggle tone="header" />
             <Link href="/login" className="text-slate-300" onClick={(event) => { event.preventDefault(); void logout(); }}>
               Sign out
             </Link>

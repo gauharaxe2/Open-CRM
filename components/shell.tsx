@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { go } from "@/lib/client";
 import { BrandLogo } from "./brand-logo";
+import { ThemeToggle } from "./theme-toggle";
 import { SessionProvider } from "./session";
 import type { ClientSession } from "@/lib/types";
 
@@ -73,6 +74,9 @@ export function Shell({ session, children }: { session: ClientSession; children:
       <div className="border-t border-white/10 p-4">
         <p className="truncate text-sm font-medium text-white">{session.user.name}</p>
         <p className="truncate text-xs text-slate-400">{session.role}</p>
+        <div className="mt-3">
+          <ThemeToggle tone="header" />
+        </div>
         <button className="mt-3 text-sm text-slate-300 hover:text-white" onClick={() => void logout()}>
           Sign out
         </button>
@@ -82,7 +86,7 @@ export function Shell({ session, children }: { session: ClientSession; children:
 
   return (
     <SessionProvider value={session}>
-      <div className="min-h-screen bg-[#070707] text-[#f4f4f4] md:grid md:grid-cols-[248px_1fr]">
+      <div className="min-h-screen bg-[var(--paper)] text-[var(--ink)] md:grid md:grid-cols-[248px_1fr]">
         <aside className="hidden bg-[#050505] md:block">{nav}</aside>
         {open ? (
           <div className="fixed inset-0 z-40 md:hidden">
@@ -91,11 +95,12 @@ export function Shell({ session, children }: { session: ClientSession; children:
           </div>
         ) : null}
         <div className="min-w-0">
-          <header className="flex items-center justify-between border-b border-[#2c2c2c] bg-[#141414]/90 px-4 py-3 md:hidden">
-            <button className="rounded-lg border border-[#333333] px-3 py-1.5 text-sm" onClick={() => setOpen(true)}>
+          <header className="flex items-center justify-between gap-3 border-b border-white/10 bg-black px-4 py-3 text-white md:hidden">
+            <button className="rounded-lg border border-white/20 px-3 py-1.5 text-sm" onClick={() => setOpen(true)}>
               Menu
             </button>
             <p className="truncate text-sm font-semibold">{workspace?.name}</p>
+            <ThemeToggle tone="header" />
           </header>
           {workspace?.planStatus === "SUSPENDED" ? (
             <div className="border-b border-[#fecdd3] bg-[#fff1f2] px-4 py-2 text-sm text-[#9f1239]">

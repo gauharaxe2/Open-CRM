@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { INDUSTRY_ORDER, INDUSTRIES } from "@/lib/templates";
 
 const features = [
@@ -11,39 +12,42 @@ const features = [
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-[#070707] text-[#f4f4f4]">
-      <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-5">
+    <div className="min-h-screen bg-[var(--paper)] text-[var(--ink)]">
+      <header className="bg-black text-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-5">
         <div className="flex items-center gap-3">
           <BrandLogo size={96} />
           <div>
-            <p className="whitespace-nowrap font-semibold leading-tight text-[#f5f5f5]">Open-CRM</p>
-            <p className="text-[11px] leading-snug text-[#a3a3a3] sm:whitespace-nowrap sm:text-xs">by Axe&apos;s Era Enterprises</p>
+            <p className="whitespace-nowrap font-semibold leading-tight text-white">Open-CRM</p>
+            <p className="text-[11px] leading-snug text-slate-400 sm:whitespace-nowrap sm:text-xs">by Axe&apos;s Era Enterprises</p>
           </div>
         </div>
-        <div className="flex shrink-0 gap-2">
-          <Link href="/login" className="hidden whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold text-[#f5f5f5] sm:inline">
+        <div className="flex shrink-0 items-center gap-2">
+          <ThemeToggle tone="header" />
+          <Link href="/login" className="hidden whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold text-white sm:inline">
             Sign in
           </Link>
           <Link href="/signup" className="rounded-xl bg-[#e11d2e] px-3 py-2 text-sm font-semibold text-white hover:bg-[#ff3b45]">
             Create a workspace
           </Link>
         </div>
+        </div>
       </header>
       <main>
         <section className="mx-auto grid max-w-6xl gap-10 px-4 pb-16 pt-8 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d57]">Pakistan and international desks</p>
-            <h1 className="mt-3 max-w-xl text-4xl font-semibold tracking-tight text-[#f5f5f5] sm:text-5xl">
+            <h1 className="mt-3 max-w-xl text-4xl font-semibold tracking-tight text-[var(--ink)] sm:text-5xl">
               A CRM that starts from the way your industry already sells.
             </h1>
-            <p className="mt-4 max-w-xl text-lg text-[#a3a3a3]">
+            <p className="mt-4 max-w-xl text-lg text-[var(--muted)]">
               Open-CRM keeps each business in its own workspace, with a pipeline, contacts, tasks, and WhatsApp follow-up ready on the first day. Billing and a hosted database come later. This version is fully usable now.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Link href="/login" className="rounded-xl bg-[#e11d2e] px-4 py-3 text-sm font-semibold text-[#f5f5f5]">
+              <Link href="/login" className="rounded-xl bg-[#e11d2e] px-4 py-3 text-sm font-semibold text-white">
                 Sign in
               </Link>
-              <Link href="/signup" className="rounded-xl border border-[#333333] bg-[#141414] px-4 py-3 text-sm font-semibold">
+              <Link href="/signup" className="rounded-xl border border-[var(--line-strong)] bg-[var(--card)] px-4 py-3 text-sm font-semibold">
                 Start a new workspace
               </Link>
             </div>
@@ -57,21 +61,21 @@ export default function HomePage() {
           </div>
         </section>
         <section className="mx-auto max-w-6xl px-4 pb-16">
-          <h2 className="text-2xl font-semibold text-[#f5f5f5]">Six templates, then make them yours</h2>
+          <h2 className="text-2xl font-semibold text-[var(--ink)]">Six templates, then make them yours</h2>
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {INDUSTRY_ORDER.map((id) => (
-              <article key={id} className="rounded-2xl border border-[#2c2c2c] bg-[#141414] p-4">
-                <h3 className="font-semibold text-[#f5f5f5]">{INDUSTRIES[id].label}</h3>
-                <p className="mt-1 text-sm text-[#a3a3a3]">{INDUSTRIES[id].blurb}</p>
+              <article key={id} className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4">
+                <h3 className="font-semibold text-[var(--ink)]">{INDUSTRIES[id].label}</h3>
+                <p className="mt-1 text-sm text-[var(--muted)]">{INDUSTRIES[id].blurb}</p>
               </article>
             ))}
           </div>
         </section>
         <section className="mx-auto grid max-w-6xl gap-3 px-4 pb-20 sm:grid-cols-2">
           {features.map((feature) => (
-            <article key={feature.title} className="rounded-2xl border border-[#2c2c2c] bg-[#141414] p-5">
-              <h3 className="font-semibold text-[#f5f5f5]">{feature.title}</h3>
-              <p className="mt-2 text-sm leading-6 text-[#a3a3a3]">{feature.body}</p>
+            <article key={feature.title} className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5">
+              <h3 className="font-semibold text-[var(--ink)]">{feature.title}</h3>
+              <p className="mt-2 text-sm leading-6 text-[var(--muted)]">{feature.body}</p>
             </article>
           ))}
         </section>
