@@ -1322,6 +1322,31 @@ export async function mutateField(
   });
 }
 
+export async function purgeWorkspacesExceptAdmin() {
+  return updateDb((db) => {
+    const removedWorkspaces = db.workspaces.length;
+    const removedUsers = db.users.filter((user) => !user.isSuperAdmin).length;
+    db.users = db.users.filter((user) => user.isSuperAdmin);
+    db.workspaces = [];
+    db.memberships = [];
+    db.invites = [];
+    db.stages = [];
+    db.fields = [];
+    db.contacts = [];
+    db.notes = [];
+    db.deals = [];
+    db.tasks = [];
+    db.templates = [];
+    db.activities = [];
+    db.safepayEvents = [];
+    return {
+      removedWorkspaces,
+      removedUsers,
+      remainingUsers: db.users.map((user) => user.email),
+    };
+  });
+}
+
 export async function adminOverview() {
   return viewDb((db) => ({
     stats: {

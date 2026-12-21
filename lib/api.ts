@@ -602,6 +602,7 @@ async function admin(req: NextRequest, method: string, slug: string[]) {
   const ctx = await requireUser(req);
   if (!ctx.user.isSuperAdmin) throw new HttpError(403, "Platform admin only");
   if (method === "GET" && slug.join("/") === "admin/overview") return json(req, await store.adminOverview());
+  if (method === "POST" && slug.join("/") === "admin/purge-workspaces") return json(req, await store.purgeWorkspacesExceptAdmin());
   if (method === "PATCH" && slug[0] === "admin" && slug[1] === "workspaces" && slug[2]) {
     const body = await readBody(req);
     if (body.planTier !== undefined && !isOneOf(PLAN_TIERS, body.planTier)) throw new HttpError(400, "Unknown plan");
