@@ -1,4 +1,4 @@
-import { PLANS, type PlanLimits } from "@/lib/plans";
+import { PLANS, formatLimit, isUnlimited, type PlanLimits } from "@/lib/plans";
 import type { PlanTier } from "@/lib/types";
 
 export type UsageMeter = {
@@ -12,18 +12,19 @@ export function UsageMeters({ meters }: { meters: UsageMeter[] }) {
   return (
     <ul className="space-y-3">
       {meters.map((meter) => {
-        const pct = meter.limit === 0 ? 0 : Math.min(100, Math.round((meter.used / meter.limit) * 100));
+        const unlimited = isUnlimited(meter.limit);
+        const pct = unlimited || meter.limit === 0 ? 0 : Math.min(100, Math.round((meter.used / meter.limit) * 100));
         const hot = pct >= 90;
         return (
           <li key={meter.resource}>
             <div className="mb-1 flex items-center justify-between gap-3 text-sm">
               <span className="capitalize text-[var(--ink)]">{meter.label}</span>
               <span className="tabular-nums text-[var(--muted)]">
-                {meter.used.toLocaleString()} / {meter.limit.toLocaleString()}
+                {meter.used.toLocaleString()} / {formatLimit(meter.limit)}
               </span>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-[var(--raised)]">
-              <div className={`h-full ${hot ? "bg-[#e11d2e]" : "bg-[#ff4d57]"}`} style={{ width: `${pct}%` }} />
+              <div className={`h-full ${hot ? "bg-[#e11d2e]" : "bg-[#ff4d57]"}`} style={{ width: `${unlimited ? 8 : pct}%` }} />
             </div>
           </li>
         );
@@ -45,7 +46,7 @@ export function PlanLimitList({ tier }: { tier: PlanTier }) {
     <ul className="mt-3 space-y-1 text-sm text-[var(--muted)]">
       {rows.map(([label, value]) => (
         <li key={label}>
-          {label}: {value.toLocaleString()}
+          {label}: {formatLimit(value)}
         </li>
       ))}
     </ul>

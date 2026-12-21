@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Manrope, Noto_Sans_Arabic } from "next/font/google";
 import { PoweredBy } from "@/components/powered-by";
 import "./globals.css";
@@ -25,7 +26,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-full antialiased">
         {children}
-        <PoweredBy />
+        <Suspense fallback={null}>
+          <PoweredBy />
+        </Suspense>
       </body>
     </html>
   );

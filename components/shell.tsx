@@ -11,6 +11,10 @@ import type { ClientSession } from "@/lib/types";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard" },
+  { href: "/inbox", label: "Inbox" },
+  { href: "/ai-agent", label: "AI Agent" },
+  { href: "/automations", label: "Automations" },
+  { href: "/quotes", label: "Quotes" },
   { href: "/contacts", label: "Contacts" },
   { href: "/pipeline", label: "Pipeline" },
   { href: "/tasks", label: "Tasks" },
@@ -26,12 +30,31 @@ function active(pathname: string, href: string) {
 export function Shell({ session, children }: { session: ClientSession; children: React.ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [unread, setUnread] = useState(0);
   const workspace = session.workspace;
   const pastDue = workspace?.planStatus === "PAST_DUE";
 
   useEffect(() => {
     if (pastDue && pathname !== "/settings/plans") go("/settings/plans");
   }, [pastDue, pathname]);
+
+  useEffect(() => {
+    let active = true;
+    function loadUnread() {
+      fetch("/api/inbox/summary")
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data: { unread?: number } | null) => {
+          if (active && data && typeof data.unread === "number") setUnread(data.unread);
+        })
+        .catch(() => undefined);
+    }
+    loadUnread();
+    const timer = window.setInterval(loadUnread, 5000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [pathname]);
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -67,7 +90,12 @@ export function Shell({ session, children }: { session: ClientSession; children:
               active(pathname, item.href) ? "bg-white/10 text-white shadow-[inset_3px_0_0_#e11d2e]" : "text-slate-300 hover:bg-white/5 hover:text-white"
             }`}
           >
-            {item.label}
+            <span className="flex items-center justify-between gap-2">
+              {item.label}
+              {item.href === "/inbox" && unread > 0 ? (
+                <span className="rounded-full bg-[#e11d2e] px-2 py-0.5 text-[11px] font-semibold text-white">{unread}</span>
+              ) : null}
+            </span>
           </Link>
         ))}
         {session.user.isSuperAdmin ? (

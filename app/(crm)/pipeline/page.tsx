@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useSession } from "@/components/session";
 import { useLoad } from "@/components/use-load";
@@ -28,9 +29,15 @@ type Payload = {
   currency: Currency;
 };
 
+type CoachDesk = {
+  enabled: boolean;
+  radar: { dealId: string; title: string; score: number; contactName: string }[];
+};
+
 export default function PipelinePage() {
   const { role } = useSession();
   const { data, error, loading, reload, setData } = useLoad<Payload>("/api/deals");
+  const coach = useLoad<CoachDesk>("/api/coach");
   const [dragging, setDragging] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Deal | null>(null);
@@ -60,6 +67,25 @@ export default function PipelinePage() {
         actions={<Button onClick={() => setOpen(true)}>New deal</Button>}
       />
       <ErrorNote message={notice} />
+      {coach.data?.enabled ? (
+        <div className="mb-4 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4">
+          <h2 className="font-semibold">Stale-lead radar</h2>
+          {coach.data.radar.length === 0 ? (
+            <p className="mt-2 text-sm text-[var(--muted)]">No quiet deals right now.</p>
+          ) : (
+            <ul className="mt-2 space-y-1 text-sm">
+              {coach.data.radar.map((item) => (
+                <li key={item.dealId}>
+                  <Link href={`/deals/${item.dealId}`} className="font-semibold text-[#ff4d57]">
+                    {item.title}
+                  </Link>{" "}
+                  · {item.contactName} · {item.score}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : null}
       <div className="flex gap-3 overflow-x-auto pb-4">
         {data.stages.map((stage) => {
           const cards = data.deals.filter((deal) => deal.stageId === stage.id);
@@ -95,7 +121,9 @@ export default function PipelinePage() {
                       }}
                       className="cursor-grab"
                     >
-                      <h3 className="text-sm font-semibold">{deal.title}</h3>
+                      <h3 className="text-sm font-semibold">
+                        <Link href={`/deals/${deal.id}`}>{deal.title}</Link>
+                      </h3>
                       <p className="text-xs text-[var(--muted)]">{deal.contactName}</p>
                       <p className="mt-1 text-sm tabular-nums">{money(deal.amount, data.currency)}</p>
                       <p className="text-xs text-[var(--muted)]">{deal.assigneeName || "Unassigned"}</p>
