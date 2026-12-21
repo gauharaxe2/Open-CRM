@@ -57,6 +57,10 @@ export type Workspace = {
   planStatus: PlanStatus;
   trialEndsAt: string;
   paymentMethod: PaymentMethod | null;
+  paidUntil: string | null;
+  safepayReference: string | null;
+  safepaySubscriptionId: string | null;
+  subscriptionStatus: string | null;
   createdAt: string;
 };
 
@@ -177,6 +181,8 @@ export type Database = {
   tasks: Task[];
   templates: WhatsTemplate[];
   activities: Activity[];
+  safepayPlans: Partial<Record<PlanTier, string>>;
+  safepayEvents: string[];
 };
 
 export type PublicUser = {
@@ -200,6 +206,8 @@ export type ClientSession = {
     planStatus: PlanStatus;
     trialEndsAt: string;
     paymentMethod: PaymentMethod | null;
+    paidUntil: string | null;
+    subscriptionStatus: string | null;
   };
   role: Role | null;
 };

@@ -31,6 +31,8 @@ export async function getClientSession(): Promise<ClientSession | null> {
           planStatus: effectiveStatus(ctx.workspace),
           trialEndsAt: ctx.workspace.trialEndsAt,
           paymentMethod: publicPaymentMethod(ctx.workspace.paymentMethod),
+          paidUntil: ctx.workspace.paidUntil,
+          subscriptionStatus: ctx.workspace.subscriptionStatus,
         }
       : null,
     role: ctx.membership?.role ?? null,

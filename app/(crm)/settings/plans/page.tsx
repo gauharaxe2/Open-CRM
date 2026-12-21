@@ -1,37 +1,53 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { useSession } from "@/components/session";
 import { useLoad } from "@/components/use-load";
-import { Badge, Button, Card, ErrorNote, Field, Loading, PageHeader, TextInput } from "@/components/ui";
+import { Badge, Button, Card, ErrorNote, Loading, PageHeader } from "@/components/ui";
 import { api } from "@/lib/client";
 import { can } from "@/lib/permissions";
 import { PLANS } from "@/lib/plans";
-import { PLAN_TIERS, type PaymentMethod, type PlanStatus, type PlanTier } from "@/lib/types";
+import { PLAN_TIERS, type PlanStatus, type PlanTier } from "@/lib/types";
 
 type Billing = {
   planTier: PlanTier;
   planStatus: PlanStatus;
   trialEndsAt: string;
-  paymentMethod: PaymentMethod | null;
+  paidUntil: string | null;
+  subscriptionStatus: string | null;
 };
 
-function trialLabel(trialEndsAt: string) {
-  const end = new Date(trialEndsAt);
-  if (Number.isNaN(end.getTime())) return "Trial end date unavailable";
-  return end.toLocaleString();
+function when(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "unavailable";
+  return date.toLocaleString();
 }
 
-export default function PlansPage() {
+function PlansInner() {
   const { role } = useSession();
   const router = useRouter();
+  const params = useSearchParams();
   const { data, error, loading, reload } = useLoad<Billing>("/api/billing");
   const [message, setMessage] = useState("");
   const [failed, setFailed] = useState(false);
   const [pending, setPending] = useState(false);
   const admin = can(role, "workspace");
+  const returned = params.get("safepay");
+
+  useEffect(() => {
+    if (returned !== "return") return;
+    const timer = window.setInterval(() => {
+      void reload();
+      router.refresh();
+    }, 3000);
+    const stop = window.setTimeout(() => window.clearInterval(timer), 30000);
+    return () => {
+      window.clearInterval(timer);
+      window.clearTimeout(stop);
+    };
+  }, [returned, reload, router]);
 
   if (loading) return <Loading label="Loading plans" />;
   if (error || !data) return <ErrorNote message={error || "Could not load"} />;
@@ -44,7 +60,7 @@ export default function PlansPage() {
     setFailed(false);
     try {
       await api("/api/billing", { method: "PATCH", body: JSON.stringify({ planTier }) });
-      setMessage(`${PLANS[planTier].name} is now selected. No charge was made.`);
+      setMessage(`${PLANS[planTier].name} is now selected. Pay with Safepay to start that monthly charge.`);
       await reload();
       router.refresh();
     } catch (err) {
@@ -55,32 +71,16 @@ export default function PlansPage() {
     }
   }
 
-  async function saveCard(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const formElement = event.currentTarget;
-    const form = new FormData(formElement);
+  async function pay() {
     setPending(true);
     setMessage("");
     setFailed(false);
     try {
-      await api("/api/billing/payment-method", {
-        method: "POST",
-        body: JSON.stringify({
-          name: form.get("name"),
-          number: form.get("number"),
-          expMonth: form.get("expMonth"),
-          expYear: form.get("expYear"),
-          cvc: form.get("cvc"),
-        }),
-      });
-      formElement.reset();
-      setMessage("Payment method saved. Only the card brand and last four digits are kept. No charge was made.");
-      await reload();
-      router.refresh();
+      const result = await api<{ url: string }>("/api/billing/checkout", { method: "POST", body: "{}" });
+      window.location.href = result.url;
     } catch (err) {
       setFailed(true);
-      setMessage(err instanceof Error ? err.message : "Could not save the payment method");
-    } finally {
+      setMessage(err instanceof Error ? err.message : "Could not start Safepay checkout");
       setPending(false);
     }
   }
@@ -90,7 +90,7 @@ export default function PlansPage() {
       <PageHeader
         eyebrow="Billing"
         title="Plans"
-        description="Every workspace starts with 7 days free. After the trial, a payment method is required to keep making changes."
+        description="Every workspace starts with 7 days free. After that, the monthly fee is paid through Safepay."
         actions={
           <Link href="/settings" className="text-sm font-semibold text-[#ff4d57]">
             Back to settings
@@ -98,13 +98,16 @@ export default function PlansPage() {
         }
       />
       <p className="mb-4 text-sm text-[var(--muted)]">
-        This workspace is on {PLANS[billing.planTier].name} at ${PLANS[billing.planTier].priceUsd}/month. Status: {billing.planStatus.toLowerCase().replace("_", " ")}. Trial ends {trialLabel(billing.trialEndsAt)}.
+        This workspace is on {PLANS[billing.planTier].name} at ${PLANS[billing.planTier].priceUsd}/month. Status: {billing.planStatus.toLowerCase().replace("_", " ")}. Trial ends {when(billing.trialEndsAt)}.
+        {billing.paidUntil ? ` Paid through ${when(billing.paidUntil)}.` : ""}
       </p>
       {billing.planStatus === "PAST_DUE" ? (
         <p className="mb-4 rounded-2xl border border-[#fecdd3] bg-[#fff1f2] px-4 py-3 text-sm text-[#9f1239]">
-          The free trial has ended. Add a payment method to keep using the workspace.
+          The free trial has ended. Pay with Safepay to keep using the workspace.
         </p>
       ) : null}
+      {returned === "return" ? <p className="mb-3 text-sm text-[var(--ink)]">Safepay is confirming the payment. This page updates when the payment webhook arrives.</p> : null}
+      {returned === "cancel" ? <p className="mb-3 text-sm text-[var(--ink)]">Safepay checkout was cancelled. No charge was made.</p> : null}
       {failed ? <ErrorNote message={message} /> : message ? <p className="mb-3 text-sm text-[var(--ink)]">{message}</p> : null}
       <div className="mt-4 grid gap-3 md:grid-cols-3">
         {PLAN_TIERS.map((tier) => {
@@ -131,44 +134,31 @@ export default function PlansPage() {
         })}
       </div>
       <Card className="mt-4">
-        <h2 className="text-lg font-semibold text-[var(--ink)]">Payment method</h2>
+        <h2 className="text-lg font-semibold text-[var(--ink)]">Pay with Safepay</h2>
         <p className="mt-2 text-sm text-[var(--muted)]">
-          The first 7 days are free. Save a card now or before the trial ends. Open-CRM stores the name, brand, expiry, and last four digits. The full card number and security code are not kept, and no charge is taken until a payment processor is connected.
+          Clients pay the monthly plan on Safepay checkout. The charge settles to the Safepay merchant account. Card details are entered on Safepay, not in Open-CRM. Safepay then charges the same plan each month.
         </p>
-        {billing.paymentMethod ? (
-          <p className="mt-3 text-sm text-[var(--ink)]">
-            Saved: {billing.paymentMethod.brand} ending in {billing.paymentMethod.last4}, expires {String(billing.paymentMethod.expMonth).padStart(2, "0")}/{billing.paymentMethod.expYear}, {billing.paymentMethod.name}.
-          </p>
+        {billing.subscriptionStatus === "active" ? (
+          <p className="mt-3 text-sm text-[var(--ink)]">Safepay subscription is active.</p>
         ) : (
-          <p className="mt-3 text-sm text-[var(--ink)]">No payment method is saved yet.</p>
+          <p className="mt-3 text-sm text-[var(--ink)]">No successful Safepay payment is recorded yet.</p>
         )}
         {admin ? (
-          <form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={(event) => void saveCard(event)}>
-            <Field label="Name on card">
-              <TextInput name="name" autoComplete="cc-name" required />
-            </Field>
-            <Field label="Card number">
-              <TextInput name="number" inputMode="numeric" autoComplete="cc-number" required />
-            </Field>
-            <Field label="Expiry month">
-              <TextInput name="expMonth" inputMode="numeric" autoComplete="cc-exp-month" placeholder="MM" required />
-            </Field>
-            <Field label="Expiry year">
-              <TextInput name="expYear" inputMode="numeric" autoComplete="cc-exp-year" placeholder="YYYY" required />
-            </Field>
-            <Field label="Security code">
-              <TextInput name="cvc" inputMode="numeric" autoComplete="cc-csc" required />
-            </Field>
-            <div className="flex items-end">
-              <Button type="submit" disabled={pending}>
-                {pending ? "Saving…" : "Save payment method"}
-              </Button>
-            </div>
-          </form>
+          <Button className="mt-4" disabled={pending} onClick={() => void pay()}>
+            {pending ? "Opening Safepay…" : `Pay $${PLANS[billing.planTier].priceUsd} with Safepay`}
+          </Button>
         ) : (
-          <p className="mt-3 text-sm text-[var(--muted)]">An admin can add or replace the payment method.</p>
+          <p className="mt-3 text-sm text-[var(--muted)]">An admin can pay the monthly plan.</p>
         )}
       </Card>
     </div>
+  );
+}
+
+export default function PlansPage() {
+  return (
+    <Suspense fallback={<Loading label="Loading plans" />}>
+      <PlansInner />
+    </Suspense>
   );
 }

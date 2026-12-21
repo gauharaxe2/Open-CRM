@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readCard } from "./card";
 import { draftMessage } from "./draft";
+import { createPassportToken, createSafepayPlan, safepaySetupError, subscriptionCheckoutUrl } from "./safepay";
 import { HttpError, isHttpError } from "./errors";
 import { isTimezone, wallTimeToIso } from "./format";
 import { COOKIE_NAME, createToken, verifyToken } from "./session-token";
@@ -136,7 +136,7 @@ async function route(req: NextRequest, slug: string[]) {
     if (method === "PATCH" && path === "workspace") return patchWorkspace(req, workspaceId, role);
     if (method === "GET" && path === "billing") return json(req, await store.getBilling(workspaceId));
     if (method === "PATCH" && path === "billing") return patchBilling(req, workspaceId, role);
-    if (method === "POST" && path === "billing/payment-method") return saveCard(req, workspaceId, role);
+    if (method === "POST" && path === "billing/checkout") return startCheckout(req, workspaceId, role);
 
     if (method === "GET" && path === "contacts") return json(req, await store.queryContacts(workspaceId, filters(req)));
     if (method === "POST" && path === "contacts") return createContact(req, workspaceId, role);
@@ -212,14 +212,6 @@ async function signup(req: NextRequest) {
   if (!isOneOf(CURRENCIES, currency)) throw new HttpError(400, "Choose a currency");
   if (!isTimezone(timezone)) throw new HttpError(400, "Choose a valid timezone");
   if (!isOneOf(PLAN_TIERS, body.planTier)) throw new HttpError(400, "Choose a workspace plan");
-  let paymentMethod = null;
-  if (body.card && typeof body.card === "object") {
-    try {
-      paymentMethod = readCard(body.card as { name: unknown; number: unknown; expMonth: unknown; expYear: unknown; cvc: unknown });
-    } catch (error) {
-      throw new HttpError(400, error instanceof Error ? error.message : "Enter a valid card");
-    }
-  }
   const created = await store.signup({
     name,
     email,
@@ -229,7 +221,6 @@ async function signup(req: NextRequest) {
     currency,
     timezone,
     planTier: body.planTier,
-    paymentMethod,
   });
   return issue(req, created.user.id, created.workspaceId, false);
 }
@@ -575,21 +566,36 @@ async function patchBilling(req: NextRequest, workspaceId: string, role: Role) {
   return json(req, await store.changeWorkspacePlan(workspaceId, role, body.planTier));
 }
 
-async function saveCard(req: NextRequest, workspaceId: string, role: Role) {
-  const body = await readBody(req);
-  let method;
-  try {
-    method = readCard({
-      name: body.name,
-      number: body.number,
-      expMonth: body.expMonth,
-      expYear: body.expYear,
-      cvc: body.cvc,
-    });
-  } catch (error) {
-    throw new HttpError(400, error instanceof Error ? error.message : "Enter a valid card");
+async function startCheckout(req: NextRequest, workspaceId: string, role: Role) {
+  const setupError = safepaySetupError();
+  if (setupError) throw new HttpError(503, setupError);
+  const billing = await store.getBilling(workspaceId);
+  let planId = await store.savedSafepayPlan(billing.planTier);
+  if (!planId) {
+    try {
+      planId = await createSafepayPlan(billing.planTier);
+    } catch (error) {
+      throw new HttpError(502, error instanceof Error ? error.message : "Could not create the Safepay plan");
+    }
+    await store.rememberSafepayPlan(billing.planTier, planId);
   }
-  return json(req, await store.savePaymentMethod(workspaceId, role, method));
+  const reference = `oc_${workspaceId}_${Date.now()}`;
+  await store.startSafepayCheckout(workspaceId, role, reference);
+  let authToken: string;
+  try {
+    authToken = await createPassportToken();
+  } catch (error) {
+    throw new HttpError(502, error instanceof Error ? error.message : "Could not start Safepay checkout");
+  }
+  const origin = new URL(req.url).origin;
+  const url = subscriptionCheckoutUrl({
+    planId,
+    authToken,
+    reference,
+    redirectUrl: `${origin}/settings/plans?safepay=return`,
+    cancelUrl: `${origin}/settings/plans?safepay=cancel`,
+  });
+  return json(req, { url });
 }
 
 async function admin(req: NextRequest, method: string, slug: string[]) {

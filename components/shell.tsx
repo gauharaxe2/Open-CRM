@@ -115,20 +115,18 @@ export function Shell({ session, children }: { session: ClientSession; children:
           {workspace?.planStatus === "TRIAL" ? (
             <div className="border-b border-[var(--line)] bg-[var(--card)] px-4 py-2 text-sm text-[var(--ink)]">
               Free trial ends {new Date(workspace.trialEndsAt).toLocaleString()}.{" "}
-              {workspace.paymentMethod ? (
-                <span>
-                  Card on file: {workspace.paymentMethod.brand} ending in {workspace.paymentMethod.last4}.
-                </span>
+              {workspace.subscriptionStatus === "active" ? (
+                <span>Safepay subscription is active.</span>
               ) : (
                 <Link href="/settings/plans" className="font-semibold text-[#ff4d57]">
-                  Add a payment method
+                  Pay with Safepay
                 </Link>
               )}
             </div>
           ) : null}
           {pastDue ? (
             <div className="border-b border-[#fecdd3] bg-[#fff1f2] px-4 py-2 text-sm text-[#9f1239]">
-              The 7-day free trial has ended. Add a payment method to keep making changes.
+              The 7-day free trial has ended. Pay with Safepay to keep making changes.
             </div>
           ) : null}
           <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">{children}</main>

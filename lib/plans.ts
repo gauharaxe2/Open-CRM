@@ -44,13 +44,23 @@ export function trialOpen(workspace: Pick<Workspace, "trialEndsAt">, now = Date.
   return Date.parse(workspace.trialEndsAt) > now;
 }
 
-export function effectiveStatus(workspace: Pick<Workspace, "planStatus" | "trialEndsAt" | "paymentMethod">): PlanStatus {
-  if (workspace.planStatus === "SUSPENDED") return "SUSPENDED";
-  if (trialOpen(workspace)) return "TRIAL";
-  return workspace.paymentMethod ? "ACTIVE" : "PAST_DUE";
+export function paidThrough(workspace: Pick<Workspace, "paidUntil" | "subscriptionStatus">, now = Date.now()) {
+  if (workspace.subscriptionStatus !== "active" || !workspace.paidUntil) return false;
+  return Date.parse(workspace.paidUntil) > now;
 }
 
-export function billingBlocked(workspace: Pick<Workspace, "planStatus" | "trialEndsAt" | "paymentMethod">) {
+export function effectiveStatus(
+  workspace: Pick<Workspace, "planStatus" | "trialEndsAt" | "paidUntil" | "subscriptionStatus">,
+): PlanStatus {
+  if (workspace.planStatus === "SUSPENDED") return "SUSPENDED";
+  if (paidThrough(workspace)) return "ACTIVE";
+  if (trialOpen(workspace)) return "TRIAL";
+  return "PAST_DUE";
+}
+
+export function billingBlocked(
+  workspace: Pick<Workspace, "planStatus" | "trialEndsAt" | "paidUntil" | "subscriptionStatus">,
+) {
   return effectiveStatus(workspace) === "PAST_DUE";
 }
 
