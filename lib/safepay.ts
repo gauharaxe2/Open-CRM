@@ -66,7 +66,7 @@ async function safepayFetch(path: string, init?: RequestInit) {
 
 export async function createSafepayPlan(tier: PlanTier) {
   const plan = PLANS[tier];
-  const body = await safepayFetch("/client/plans/v1", {
+  const body = await safepayFetch("/client/plans/v1/", {
     method: "POST",
     body: JSON.stringify({
       amount: String(plan.priceUsd * 100),
@@ -79,9 +79,10 @@ export async function createSafepayPlan(tier: PlanTier) {
       active: true,
     }),
   });
-  const data = body?.data as { token?: string } | undefined;
-  if (!data?.token) throw new Error("Safepay did not return a plan id");
-  return data.token;
+  const data = body?.data as { token?: string; plan_id?: string } | undefined;
+  const planId = data?.token || data?.plan_id;
+  if (!planId) throw new Error("Safepay did not return a plan id");
+  return planId;
 }
 
 export async function createPassportToken() {
