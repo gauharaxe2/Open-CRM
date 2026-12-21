@@ -1,6 +1,7 @@
 import { mkdir, readFile, rename, stat, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import path from "path";
+import { get, put } from "@vercel/blob";
 import { logActivity } from "./activity";
 import { parseCsv, toCsv } from "./csv";
 import { ensureDeveloperAdmin } from "./developer-admin";
@@ -139,14 +140,52 @@ function normalize(input: Partial<Database>): Database {
   };
 }
 
+const BLOB_PATH = "opencrm/store.json";
+
+function blobEnabled() {
+  return Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+}
+
+async function readBlobStore() {
+  const result = await get(BLOB_PATH, { access: "private", useCache: false });
+  if (!result || result.statusCode !== 200 || !result.stream) return null;
+  return await new Response(result.stream).text();
+}
+
+async function writeBlobStore(raw: string) {
+  await put(BLOB_PATH, raw, {
+    access: "private",
+    addRandomSuffix: false,
+    allowOverwrite: true,
+    contentType: "application/json",
+    cacheControlMaxAge: 60,
+  });
+}
+
 async function persist(db: Database) {
+  const raw = JSON.stringify(db, null, 2);
+  if (blobEnabled()) {
+    await writeBlobStore(raw);
+    return;
+  }
   const file = await resolveStoreFile();
   const tmp = `${file}.tmp`;
-  await writeFile(tmp, JSON.stringify(db, null, 2));
+  await writeFile(tmp, raw);
   await rename(tmp, file);
 }
 
 async function load() {
+  if (blobEnabled()) {
+    let db = blank();
+    const raw = await readBlobStore();
+    if (raw) db = normalize(JSON.parse(raw) as Partial<Database>);
+    const before = JSON.stringify(db);
+    removeDemoData(db);
+    await ensureDeveloperAdmin(db);
+    cached = db;
+    if (JSON.stringify(db) !== before) await persist(db);
+    return db;
+  }
   const file = await resolveStoreFile();
   const mtime = await fileMtime(file);
   if (cached && mtime === cachedMtime) return cached;
@@ -190,7 +229,7 @@ async function updateDb<T>(fn: (db: Database) => Promise<T> | T) {
     try {
       const result = await fn(db);
       await persist(db);
-      cachedMtime = await fileMtime(await resolveStoreFile());
+      if (!blobEnabled()) cachedMtime = await fileMtime(await resolveStoreFile());
       return result;
     } catch (error) {
       cached = snapshot;
