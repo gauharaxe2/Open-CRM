@@ -54,7 +54,7 @@ async function safepayFetch(path: string, init?: RequestInit) {
     headers: {
       "Content-Type": "application/json",
       Accept: "application/json",
-      "User-Agent": "crm-spaxe/1.0",
+      "User-Agent": "AI-CRM-SPACE/1.0",
       "X-SFPY-MERCHANT-SECRET": secret,
       ...(init?.headers ?? {}),
     },

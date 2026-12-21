@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "crm spaxe",
-    short_name: "crm spaxe",
+    name: "AI CRM SPACE",
+    short_name: "AI CRM SPACE",
     description: "Multi-workspace CRM for Pakistan and international teams.",
     start_url: "/",
     scope: "/",

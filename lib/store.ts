@@ -40,7 +40,7 @@ import type {
 } from "./types";
 
 /**
- * Persistence boundary for crm spaxe.
+ * Persistence boundary for AI CRM SPACE.
  * Firestore is used when Firebase Admin credentials are set. Otherwise the app
  * falls back to Vercel Blob or a local JSON file so previews and local dev keep working.
  */
@@ -1605,8 +1605,8 @@ export async function requestPasswordReset(email: string, origin: string, create
     try {
       await sendMail({
         to: created.email,
-        subject: "Reset your crm spaxe password",
-        text: `Hello ${created.name},\n\nUse this one-time link to reset your crm spaxe password. It expires in 1 hour.\n\n${resetUrl}\n\nIf you did not ask for this, you can ignore this email.`,
+        subject: "Reset your AI CRM SPACE password",
+        text: `Hello ${created.name},\n\nUse this one-time link to reset your AI CRM SPACE password. It expires in 1 hour.\n\n${resetUrl}\n\nIf you did not ask for this, you can ignore this email.`,
       });
       return { ok: true, emailed: true, adminAssisted: false, resetUrl: null as string | null };
     } catch (error) {

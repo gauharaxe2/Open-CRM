@@ -75,7 +75,7 @@ export default function SignupPage() {
           <Link href="/" className="inline-flex items-center gap-3 text-white">
             <BrandLogo size={96} />
             <span>
-              <span className="block text-sm font-semibold leading-tight">crm spaxe</span>
+              <span className="block text-sm font-semibold leading-tight">AI CRM SPACE</span>
               <span className="block text-xs text-slate-400">by Axe&apos;s Era Enterprises</span>
             </span>
           </Link>

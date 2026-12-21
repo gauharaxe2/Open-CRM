@@ -100,7 +100,7 @@ export function blank(): Database {
 
 function asArray<T>(value: unknown, name: string): T[] {
   if (value == null) return [];
-  if (!Array.isArray(value)) throw new Error(`The crm spaxe store has an invalid ${name} list`);
+  if (!Array.isArray(value)) throw new Error(`The AI CRM SPACE store has an invalid ${name} list`);
   return value as T[];
 }
 
@@ -369,7 +369,7 @@ export async function readStore(): Promise<{ db: Database; revision: number }> {
 
 export async function writeStore(db: Database, expectedRevision: number, previous: Database) {
   if (!hasRecords(db) && hasRecords(previous)) {
-    throw new Error("Refusing to overwrite a populated crm spaxe store with an empty snapshot.");
+    throw new Error("Refusing to overwrite a populated AI CRM SPACE store with an empty snapshot.");
   }
   const backend = storeBackend();
   if (backend === "firestore") {

@@ -1,10 +1,10 @@
-# crm spaxe
+# AI CRM SPACE
 
 Multi-workspace CRM for Pakistan and international teams. Each business gets its own pipeline, contacts, tasks, team, and WhatsApp follow-up, with PKR, USD, GBP, or AED.
 
 The live app is at https://open-crm-nine-phi.vercel.app.
 
-On Chrome, Edge, and Android, crm spaxe can be installed from the browser. After the app is installable, the address bar shows an install icon. iPhone and iPad use Share → Add to Home Screen.
+On Chrome, Edge, and Android, AI CRM SPACE can be installed from the browser. After the app is installable, the address bar shows an install icon. iPhone and iPad use Share → Add to Home Screen.
 
 ## Architecture
 

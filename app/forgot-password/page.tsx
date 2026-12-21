@@ -37,7 +37,7 @@ export default function ForgotPasswordPage() {
         <div className="mx-auto flex max-w-md items-center justify-between gap-3 px-4 py-5">
           <Link href="/" className="flex items-center gap-3 text-white">
             <BrandLogo size={72} />
-            <span className="text-sm font-semibold">crm spaxe</span>
+            <span className="text-sm font-semibold">AI CRM SPACE</span>
           </Link>
           <ThemeToggle tone="header" />
         </div>

@@ -44,7 +44,7 @@ export function InviteForm() {
         <div className="mx-auto flex max-w-md items-center justify-between gap-3 px-4 py-5">
           <div className="flex items-center gap-3">
             <BrandLogo size={88} />
-            <p className="text-sm font-semibold text-[#ff4d57]">crm spaxe invite</p>
+            <p className="text-sm font-semibold text-[#ff4d57]">AI CRM SPACE invite</p>
           </div>
           <ThemeToggle tone="header" />
         </div>

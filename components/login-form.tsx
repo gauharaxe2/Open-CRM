@@ -44,7 +44,7 @@ export function LoginForm() {
       <div className="flex items-center gap-3">
         <BrandLogo size={72} />
         <div>
-          <p className="text-sm font-semibold text-white">crm spaxe</p>
+          <p className="text-sm font-semibold text-white">AI CRM SPACE</p>
           <p className="text-xs text-slate-400">by Axe&apos;s Era Enterprises</p>
         </div>
       </div>
@@ -54,7 +54,7 @@ export function LoginForm() {
       <section className="hidden bg-[#050505] text-white lg:flex lg:flex-col lg:justify-between lg:p-12">
         <div>
           <BrandLogo size={180} />
-          <p className="mt-3 text-sm font-semibold text-[#e11d2e]">crm spaxe</p>
+          <p className="mt-3 text-sm font-semibold text-[#e11d2e]">AI CRM SPACE</p>
           <p className="mt-1 text-xs text-slate-400">by Axe&apos;s Era Enterprises</p>
           <h1 className="mt-6 max-w-md text-4xl font-semibold tracking-tight">One product for a Multan desk and a New York desk.</h1>
           <p className="mt-4 max-w-md text-slate-300">Each workspace keeps its own pipeline, currency, and team.</p>
