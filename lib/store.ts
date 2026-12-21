@@ -80,7 +80,7 @@ async function load() {
   return db;
 }
 
-async function updateDb<T>(fn: (db: Database) => Promise<T> | T) {
+export async function updateDb<T>(fn: (db: Database) => Promise<T> | T) {
   return run(async () => {
     for (let attempt = 0; attempt < 6; attempt += 1) {
       const loaded = await readStore();
@@ -100,7 +100,7 @@ async function updateDb<T>(fn: (db: Database) => Promise<T> | T) {
   });
 }
 
-async function viewDb<T>(fn: (db: Database) => T) {
+export async function viewDb<T>(fn: (db: Database) => T) {
   return run(async () => fn(await load()));
 }
 
@@ -494,6 +494,11 @@ export async function deleteContact(workspaceId: string, role: Role, id: string)
     db.tasks = db.tasks.filter(
       (task) => !(task.workspaceId === workspaceId && (task.contactId === id || (task.dealId && dealIds.has(task.dealId)))),
     );
+    const conversationIds = new Set(
+      db.conversations.filter((item) => item.workspaceId === workspaceId && item.contactId === id).map((item) => item.id),
+    );
+    db.inboxMessages = db.inboxMessages.filter((item) => !conversationIds.has(item.conversationId));
+    db.conversations = db.conversations.filter((item) => !conversationIds.has(item.id));
     db.contacts = db.contacts.filter((item) => item.id !== id);
     logActivity(db, workspaceId, `${contact.name} was removed, along with linked deals.`);
     return { ok: true };
@@ -508,7 +513,8 @@ export async function importContacts(workspaceId: string, role: Role, csvText: s
   return updateDb((db) => {
     const workspace = requireWorkspace(db, workspaceId);
     assertWritable(workspace);
-    const remaining = PLANS[workspace.planTier].limits.contacts - workspaceUsage(db, workspaceId).contacts;
+    const contactLimit = PLANS[workspace.planTier].limits.contacts;
+    const remaining = contactLimit >= 1_000_000 ? 1000 : contactLimit - workspaceUsage(db, workspaceId).contacts;
     if (remaining <= 0) assertPlanLimit(db, workspace, "contacts");
     const headers = table[0].map((header) => header.trim().toLowerCase());
     const fields = fieldsOf(db, workspaceId);
@@ -1222,6 +1228,9 @@ export function platformDiagnostics() {
     safepayWebhookNotice: process.env.SAFEPAY_WEBHOOK_SECRET
       ? null
       : "SAFEPAY_WEBHOOK_SECRET is not configured. Safepay payments will not activate a workspace until the webhook shared secret is set.",
+    openaiConfigured: Boolean(process.env.OPENAI_API_KEY),
+    whatsappConfigured: Boolean(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID),
+    metaConfigured: Boolean(process.env.META_APP_SECRET),
   };
 }
 

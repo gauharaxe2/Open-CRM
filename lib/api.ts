@@ -13,13 +13,19 @@ import { isTimezone, wallTimeToIso } from "./format";
 import { COOKIE_NAME, createToken, verifyToken } from "./session-token";
 import * as store from "./store";
 import { INDUSTRY_ORDER } from "./templates";
+import * as inbox from "./inbox";
+import { coerceTier } from "./plans";
 import {
+  AGENT_LANGUAGE_MODES,
+  ASSIGN_MODES,
   CONTACT_STATUSES,
+  CONVERSATION_STATUSES,
   CURRENCIES,
   FIELD_TYPES,
+  INBOX_CHANNELS,
+  KNOWLEDGE_KINDS,
   LANGUAGES,
   PLAN_STATUSES,
-  PLAN_TIERS,
   PRIORITIES,
   STAGE_KINDS,
   TASK_STATUSES,
@@ -196,6 +202,43 @@ async function route(req: NextRequest, slug: string[]) {
     if (method === "POST" && path === "fields/reorder") return reorder(req, workspaceId, role, "fields");
     if (slug[0] === "fields" && slug.length === 2) return fieldById(req, method, workspaceId, role, slug[1]);
 
+    if (method === "GET" && path === "inbox/summary") return json(req, await inbox.inboxSummary(workspaceId));
+    if (method === "GET" && path === "inbox") {
+      const url = new URL(req.url);
+      return json(
+        req,
+        await inbox.listInbox(workspaceId, {
+          q: url.searchParams.get("q") || "",
+          channel: url.searchParams.get("channel") || "",
+          status: url.searchParams.get("status") || "",
+          unread: url.searchParams.get("unread") || "",
+          assigneeId: url.searchParams.get("assigneeId") || "",
+        }),
+      );
+    }
+    if (method === "PATCH" && path === "inbox/settings") return patchInboxSettings(req, workspaceId, role);
+    if (method === "PATCH" && slug[0] === "inbox" && slug[1] === "channels" && slug[2] && isOneOf(INBOX_CHANNELS, slug[2])) {
+      return patchChannel(req, workspaceId, role, slug[2]);
+    }
+    if (method === "POST" && path === "inbox/simulate") return simulateInbound(req, workspaceId, role);
+    if (method === "GET" && path === "inbox/replies") return json(req, { replies: await inbox.listSavedReplies(workspaceId) });
+    if (method === "POST" && path === "inbox/replies") return createSavedReply(req, workspaceId, role);
+    if (method === "DELETE" && slug[0] === "inbox" && slug[1] === "replies" && slug[2]) {
+      return json(req, await inbox.deleteSavedReply(workspaceId, role, slug[2]));
+    }
+    if (method === "POST" && path === "inbox/payment-link") return createPaymentLink(req, workspaceId, role);
+    if (slug[0] === "inbox" && slug[1] === "conversations" && slug[2]) {
+      return conversationRoute(req, method, workspaceId, role, ctx.user.id, slug[2], slug[3]);
+    }
+
+    if (method === "GET" && path === "ai-agent") return json(req, await inbox.getAiDesk(workspaceId));
+    if (method === "POST" && path === "ai-agent") return createAiAgent(req, workspaceId, role);
+    if (slug[0] === "ai-agent" && slug[1] === "agents" && slug[2]) return aiAgentById(req, method, workspaceId, role, slug[2]);
+    if (method === "POST" && path === "ai-agent/knowledge") return createKnowledge(req, workspaceId, role);
+    if (method === "DELETE" && slug[0] === "ai-agent" && slug[1] === "knowledge" && slug[2]) {
+      return json(req, await inbox.deleteKnowledgeItem(workspaceId, role, slug[2]));
+    }
+
   return json(req, { error: "Not found" }, 404);
 }
 
@@ -252,7 +295,8 @@ async function signup(req: NextRequest) {
   if (!INDUSTRY_ORDER.includes(industry as IndustryTemplate)) throw new HttpError(400, "Choose an industry template");
   if (!isOneOf(CURRENCIES, currency)) throw new HttpError(400, "Choose a currency");
   if (!isTimezone(timezone)) throw new HttpError(400, "Choose a valid timezone");
-  if (!isOneOf(PLAN_TIERS, body.planTier)) throw new HttpError(400, "Choose a workspace plan");
+  const planTier = typeof body.planTier === "string" ? coerceTier(body.planTier) : null;
+  if (!planTier) throw new HttpError(400, "Choose a workspace plan");
   const created = await store.signup({
     name,
     email,
@@ -261,7 +305,7 @@ async function signup(req: NextRequest) {
     industry: industry as IndustryTemplate,
     currency,
     timezone,
-    planTier: body.planTier,
+    planTier,
   });
   return issue(req, created.user.id, created.workspaceId, false);
 }
@@ -603,8 +647,9 @@ async function reorder(req: NextRequest, workspaceId: string, role: Role, kind: 
 
 async function patchBilling(req: NextRequest, workspaceId: string, role: Role) {
   const body = await readBody(req);
-  if (!isOneOf(PLAN_TIERS, body.planTier)) throw new HttpError(400, "Choose a workspace plan");
-  return json(req, await store.changeWorkspacePlan(workspaceId, role, body.planTier));
+  const planTier = typeof body.planTier === "string" ? coerceTier(body.planTier) : null;
+  if (!planTier) throw new HttpError(400, "Choose a workspace plan");
+  return json(req, await store.changeWorkspacePlan(workspaceId, role, planTier));
 }
 
 async function startCheckout(req: NextRequest, workspaceId: string, role: Role) {
@@ -658,6 +703,155 @@ async function cancelBilling(req: NextRequest, workspaceId: string, role: Role) 
   return json(req, marked.billing ?? billing);
 }
 
+async function patchInboxSettings(req: NextRequest, workspaceId: string, role: Role) {
+  const body = await readBody(req);
+  const settings = await inbox.saveInboxSettings(workspaceId, role, {
+    autoAssign: typeof body.autoAssign === "boolean" ? body.autoAssign : undefined,
+    assignMode: isOneOf(ASSIGN_MODES, body.assignMode) ? body.assignMode : undefined,
+    slaMinutes: typeof body.slaMinutes === "number" ? body.slaMinutes : undefined,
+    bookingUrl: body.bookingUrl !== undefined ? text(body.bookingUrl, 400) : undefined,
+    paymentUrl: body.paymentUrl !== undefined ? text(body.paymentUrl, 400) : undefined,
+    widgetGreeting: body.widgetGreeting !== undefined ? text(body.widgetGreeting, 180) : undefined,
+    widgetColor: body.widgetColor !== undefined ? text(body.widgetColor, 20) : undefined,
+  });
+  return json(req, { settings });
+}
+
+async function patchChannel(req: NextRequest, workspaceId: string, role: Role, channel: (typeof INBOX_CHANNELS)[number]) {
+  const body = await readBody(req);
+  const config = await inbox.saveChannelConfig(workspaceId, role, channel, {
+    enabled: typeof body.enabled === "boolean" ? body.enabled : undefined,
+    displayName: body.displayName !== undefined ? text(body.displayName, 80) : undefined,
+    phoneNumberId: body.phoneNumberId !== undefined ? text(body.phoneNumberId, 80) : undefined,
+    accessToken: typeof body.accessToken === "string" && body.accessToken && !body.accessToken.includes("••••") ? body.accessToken : undefined,
+    verifyToken: body.verifyToken !== undefined ? text(body.verifyToken, 120) : undefined,
+    pageId: body.pageId !== undefined ? text(body.pageId, 80) : undefined,
+    pageAccessToken: typeof body.pageAccessToken === "string" && body.pageAccessToken && !body.pageAccessToken.includes("••••") ? body.pageAccessToken : undefined,
+    instagramAccountId: body.instagramAccountId !== undefined ? text(body.instagramAccountId, 80) : undefined,
+    inboundAddress: body.inboundAddress !== undefined ? text(body.inboundAddress, 160) : undefined,
+  });
+  return json(req, { channel: config });
+}
+
+async function simulateInbound(req: NextRequest, workspaceId: string, role: Role) {
+  if (!canSimulate(role)) throw new HttpError(403, "Only an admin can send a test inbound message");
+  const body = await readBody(req);
+  if (!isOneOf(INBOX_CHANNELS, body.channel)) throw new HttpError(400, "Choose a channel");
+  const message = text(body.body, 4000);
+  if (message.length < 1 && body.kind !== "audio") throw new HttpError(400, "Write a test message");
+  const result = await inbox.ingestInbound({
+    workspaceId,
+    channel: body.channel,
+    name: text(body.name, 120) || "Test customer",
+    phone: text(body.phone, 40),
+    email: emailOf(body.email),
+    body: message || "[Voice note]",
+    visitorId: text(body.visitorId, 80) || undefined,
+    audioUrl: body.kind === "audio" ? text(body.audioUrl, 400) || "simulator://voice-note" : null,
+    simulate: true,
+  });
+  return json(req, result, 201);
+}
+
+function canSimulate(role: Role) {
+  return role === "OWNER" || role === "ADMIN";
+}
+
+async function createSavedReply(req: NextRequest, workspaceId: string, role: Role) {
+  const body = await readBody(req);
+  const title = text(body.title, 80);
+  const reply = text(body.body, 2000);
+  if (title.length < 2 || reply.length < 2) throw new HttpError(400, "Enter a title and a reply");
+  return json(req, { reply: await inbox.createSavedReply(workspaceId, role, { title, body: reply }) }, 201);
+}
+
+async function createPaymentLink(req: NextRequest, workspaceId: string, role: Role) {
+  const body = await readBody(req);
+  const amount = amountOf(body.amount ?? 0);
+  const link = await inbox.createPaymentLink(workspaceId, role, {
+    conversationId: typeof body.conversationId === "string" ? body.conversationId : undefined,
+    amount,
+    note: text(body.note, 240),
+    origin: new URL(req.url).origin,
+  });
+  return json(req, { link }, 201);
+}
+
+async function conversationRoute(
+  req: NextRequest,
+  method: string,
+  workspaceId: string,
+  role: Role,
+  userId: string,
+  id: string,
+  action?: string,
+) {
+  if (method === "GET" && !action) {
+    await inbox.markConversationRead(workspaceId, id);
+    return json(req, await inbox.getConversation(workspaceId, id));
+  }
+  if (method === "PATCH" && !action) {
+    const body = await readBody(req);
+    const conversation = await inbox.updateConversation(workspaceId, role, id, {
+      status: isOneOf(CONVERSATION_STATUSES, body.status) ? body.status : undefined,
+      assigneeId: body.assigneeId === null ? null : typeof body.assigneeId === "string" ? body.assigneeId || null : undefined,
+      aiPaused: typeof body.aiPaused === "boolean" ? body.aiPaused : undefined,
+    });
+    return json(req, { conversation });
+  }
+  if (method === "POST" && action === "reply") {
+    const body = await readBody(req);
+    const kind = body.kind === "booking" || body.kind === "payment" ? body.kind : "text";
+    return json(req, { message: await inbox.replyToConversation(workspaceId, role, userId, id, { body: text(body.body, 4000), kind }) }, 201);
+  }
+  if (method === "POST" && action === "note") {
+    const body = await readBody(req);
+    return json(req, { note: await inbox.addInternalNote(workspaceId, role, userId, id, text(body.body, 4000)) }, 201);
+  }
+  if (method === "POST" && action === "suggest") {
+    return json(req, await inbox.copilotSuggestion(workspaceId, id));
+  }
+  return json(req, { error: "Not found" }, 404);
+}
+
+async function createAiAgent(req: NextRequest, workspaceId: string, role: Role) {
+  const body = await readBody(req);
+  return json(req, { agent: await inbox.createAiAgent(workspaceId, role, text(body.name, 80)) }, 201);
+}
+
+async function aiAgentById(req: NextRequest, method: string, workspaceId: string, role: Role, id: string) {
+  if (method === "DELETE") return json(req, await inbox.deleteAiAgent(workspaceId, role, id));
+  if (method === "PATCH") {
+    const body = await readBody(req);
+    const agent = await inbox.updateAiAgent(workspaceId, role, id, {
+      name: body.name !== undefined ? text(body.name, 80) : undefined,
+      tone: body.tone !== undefined ? text(body.tone, 40) : undefined,
+      languageMode: isOneOf(AGENT_LANGUAGE_MODES, body.languageMode) ? body.languageMode : undefined,
+      qualificationNeed: body.qualificationNeed !== undefined ? text(body.qualificationNeed, 240) : undefined,
+      qualificationBudget: body.qualificationBudget !== undefined ? text(body.qualificationBudget, 240) : undefined,
+      qualificationTimeline: body.qualificationTimeline !== undefined ? text(body.qualificationTimeline, 240) : undefined,
+      handoffKeywords: Array.isArray(body.handoffKeywords) ? body.handoffKeywords.map((item) => String(item)) : undefined,
+      confidenceThreshold: typeof body.confidenceThreshold === "number" ? body.confidenceThreshold : undefined,
+      enabled: typeof body.enabled === "boolean" ? body.enabled : undefined,
+      autoUpdateCrm: typeof body.autoUpdateCrm === "boolean" ? body.autoUpdateCrm : undefined,
+    });
+    return json(req, { agent });
+  }
+  return json(req, { error: "Not found" }, 404);
+}
+
+async function createKnowledge(req: NextRequest, workspaceId: string, role: Role) {
+  const body = await readBody(req);
+  if (!isOneOf(KNOWLEDGE_KINDS, body.kind)) throw new HttpError(400, "Choose a knowledge type");
+  const item = await inbox.createKnowledgeItem(workspaceId, role, {
+    kind: body.kind,
+    title: text(body.title, 160),
+    body: text(body.body, 20000),
+    sourceUrl: text(body.sourceUrl, 400),
+  });
+  return json(req, { item }, 201);
+}
+
 async function admin(req: NextRequest, method: string, slug: string[]) {
   const ctx = await requireUser(req);
   if (!ctx.user.isSuperAdmin) throw new HttpError(403, "Platform admin only");
@@ -672,10 +866,11 @@ async function admin(req: NextRequest, method: string, slug: string[]) {
   }
   if (method === "PATCH" && slug[0] === "admin" && slug[1] === "workspaces" && slug[2]) {
     const body = await readBody(req);
-    if (body.planTier !== undefined && !isOneOf(PLAN_TIERS, body.planTier)) throw new HttpError(400, "Unknown plan");
+    const planTier = typeof body.planTier === "string" ? coerceTier(body.planTier) : undefined;
+    if (body.planTier !== undefined && !planTier) throw new HttpError(400, "Unknown plan");
     if (body.planStatus !== undefined && !isOneOf(PLAN_STATUSES, body.planStatus)) throw new HttpError(400, "Unknown status");
     const workspace = await store.updatePlan(slug[2], {
-      planTier: isOneOf(PLAN_TIERS, body.planTier) ? body.planTier : undefined,
+      planTier: planTier ?? undefined,
       planStatus: isOneOf(PLAN_STATUSES, body.planStatus) ? body.planStatus : undefined,
     });
     return json(req, { workspace });

@@ -1,5 +1,16 @@
 export const CURRENCIES = ["PKR", "USD", "GBP", "AED"] as const;
-export const PLAN_TIERS = ["PERSONAL", "BUSINESS", "INDUSTRIAL"] as const;
+export const PLAN_CATEGORIES = ["PERSONAL", "BUSINESS", "INDUSTRIAL"] as const;
+export const PLAN_TIERS = [
+  "PERSONAL_STARTER",
+  "PERSONAL_PLUS",
+  "PERSONAL_PRO",
+  "BUSINESS_CORE",
+  "BUSINESS_GROWTH",
+  "BUSINESS_SCALE",
+  "INDUSTRIAL_PRO",
+  "INDUSTRIAL_ENTERPRISE",
+  "INDUSTRIAL_ULTIMATE",
+] as const;
 export const PLAN_STATUSES = ["ACTIVE", "TRIAL", "PAST_DUE", "SUSPENDED"] as const;
 export const ROLES = ["OWNER", "ADMIN", "MANAGER", "AGENT"] as const;
 export const CONTACT_STATUSES = ["LEAD", "ACTIVE", "CUSTOMER", "LOST"] as const;
@@ -9,8 +20,17 @@ export const STAGE_KINDS = ["OPEN", "WON", "LOST"] as const;
 export const LANGUAGES = ["en", "ur", "roman"] as const;
 export const TONES = ["warm", "professional", "reminder", "closing"] as const;
 export const FIELD_TYPES = ["text", "number"] as const;
+export const INBOX_CHANNELS = ["whatsapp", "instagram", "messenger", "email", "webchat"] as const;
+export const CONVERSATION_STATUSES = ["open", "pending", "resolved"] as const;
+export const MESSAGE_DIRECTIONS = ["inbound", "outbound", "internal"] as const;
+export const MESSAGE_KINDS = ["text", "note", "audio", "system", "booking", "payment"] as const;
+export const KNOWLEDGE_KINDS = ["faq", "catalog", "pricing", "document", "url"] as const;
+export const ASSIGN_MODES = ["round_robin", "least_busy"] as const;
+export const AGENT_LANGUAGE_MODES = ["en", "ur", "roman", "auto"] as const;
+export const QUALIFICATION_STEPS = ["need", "budget", "timeline", "qualified"] as const;
 
 export type Currency = (typeof CURRENCIES)[number];
+export type PlanCategory = (typeof PLAN_CATEGORIES)[number];
 export type PlanTier = (typeof PLAN_TIERS)[number];
 export type PlanStatus = (typeof PLAN_STATUSES)[number];
 export type Role = (typeof ROLES)[number];
@@ -21,6 +41,14 @@ export type StageKind = (typeof STAGE_KINDS)[number];
 export type TemplateLanguage = (typeof LANGUAGES)[number];
 export type DraftTone = (typeof TONES)[number];
 export type FieldType = (typeof FIELD_TYPES)[number];
+export type InboxChannel = (typeof INBOX_CHANNELS)[number];
+export type ConversationStatus = (typeof CONVERSATION_STATUSES)[number];
+export type MessageDirection = (typeof MESSAGE_DIRECTIONS)[number];
+export type MessageKind = (typeof MESSAGE_KINDS)[number];
+export type KnowledgeKind = (typeof KNOWLEDGE_KINDS)[number];
+export type AssignMode = (typeof ASSIGN_MODES)[number];
+export type AgentLanguageMode = (typeof AGENT_LANGUAGE_MODES)[number];
+export type QualificationStep = (typeof QUALIFICATION_STEPS)[number];
 export type IndustryTemplate =
   | "REAL_ESTATE"
   | "MEDICAL"
@@ -197,6 +225,138 @@ export type BillingEvent = {
   createdAt: string;
 };
 
+export type InboxSettings = {
+  id: string;
+  workspaceId: string;
+  autoAssign: boolean;
+  assignMode: AssignMode;
+  slaMinutes: number;
+  lastAssigneeIndex: number;
+  bookingUrl: string;
+  paymentUrl: string;
+  widgetGreeting: string;
+  widgetColor: string;
+  updatedAt: string;
+};
+
+export type ChannelConfig = {
+  id: string;
+  workspaceId: string;
+  channel: InboxChannel;
+  enabled: boolean;
+  displayName: string;
+  phoneNumberId: string;
+  accessToken: string;
+  verifyToken: string;
+  pageId: string;
+  pageAccessToken: string;
+  instagramAccountId: string;
+  inboundAddress: string;
+  updatedAt: string;
+};
+
+export type QualificationState = {
+  need: string;
+  budget: string;
+  timeline: string;
+  step: QualificationStep;
+};
+
+export type Conversation = {
+  id: string;
+  workspaceId: string;
+  channel: InboxChannel;
+  status: ConversationStatus;
+  contactId: string;
+  dealId: string | null;
+  assigneeId: string | null;
+  unread: boolean;
+  lastMessageAt: string;
+  lastInboundAt: string | null;
+  lastOutboundAt: string | null;
+  lastPreview: string;
+  subject: string;
+  externalThreadId: string;
+  visitorId: string;
+  aiPaused: boolean;
+  qualification: QualificationState;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type InboxMessage = {
+  id: string;
+  workspaceId: string;
+  conversationId: string;
+  direction: MessageDirection;
+  kind: MessageKind;
+  body: string;
+  authorId: string | null;
+  authorName: string;
+  mentions: string[];
+  attachmentUrl: string | null;
+  transcript: string | null;
+  summary: string | null;
+  externalId: string | null;
+  createdAt: string;
+};
+
+export type SavedReply = {
+  id: string;
+  workspaceId: string;
+  title: string;
+  body: string;
+  createdAt: string;
+};
+
+export type AiAgent = {
+  id: string;
+  workspaceId: string;
+  name: string;
+  tone: string;
+  languageMode: AgentLanguageMode;
+  qualificationNeed: string;
+  qualificationBudget: string;
+  qualificationTimeline: string;
+  handoffKeywords: string[];
+  confidenceThreshold: number;
+  enabled: boolean;
+  autoUpdateCrm: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type KnowledgeItem = {
+  id: string;
+  workspaceId: string;
+  kind: KnowledgeKind;
+  title: string;
+  body: string;
+  sourceUrl: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AiUsage = {
+  id: string;
+  workspaceId: string;
+  month: string;
+  messages: number;
+};
+
+export type PaymentLink = {
+  id: string;
+  workspaceId: string;
+  conversationId: string | null;
+  dealId: string | null;
+  contactId: string | null;
+  amount: number;
+  currency: Currency;
+  note: string;
+  url: string;
+  createdAt: string;
+};
+
 export type Database = {
   users: User[];
   workspaces: Workspace[];
@@ -212,6 +372,15 @@ export type Database = {
   activities: Activity[];
   passwordResets: PasswordReset[];
   billingEvents: BillingEvent[];
+  inboxSettings: InboxSettings[];
+  channelConfigs: ChannelConfig[];
+  conversations: Conversation[];
+  inboxMessages: InboxMessage[];
+  savedReplies: SavedReply[];
+  aiAgents: AiAgent[];
+  knowledgeItems: KnowledgeItem[];
+  aiUsage: AiUsage[];
+  paymentLinks: PaymentLink[];
   safepayPlans: Partial<Record<PlanTier, string>>;
   safepayEvents: string[];
 };

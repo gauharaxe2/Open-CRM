@@ -1,5 +1,5 @@
 import { HttpError } from "./errors";
-import { PLANS, limitLabel, nextPaidTier, type PlanLimits } from "./plans";
+import { PLANS, isUnlimited, limitLabel, nextPaidTier, type PlanLimits } from "./plans";
 import type { Database, PlanTier, Workspace } from "./types";
 
 export type UsageSnapshot = {
@@ -8,7 +8,15 @@ export type UsageSnapshot = {
   activeDeals: number;
   customFields: number;
   whatsappTemplates: number;
+  aiAgents: number;
+  knowledgeItems: number;
+  aiMessagesMonthly: number;
+  savedReplies: number;
 };
+
+function monthKey(now = new Date()) {
+  return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
+}
 
 export function workspaceUsage(db: Database, workspaceId: string): UsageSnapshot {
   const openStageIds = new Set(
@@ -24,6 +32,10 @@ export function workspaceUsage(db: Database, workspaceId: string): UsageSnapshot
     activeDeals: db.deals.filter((deal) => deal.workspaceId === workspaceId && openStageIds.has(deal.stageId)).length,
     customFields: db.fields.filter((field) => field.workspaceId === workspaceId).length,
     whatsappTemplates: db.templates.filter((template) => template.workspaceId === workspaceId).length,
+    aiAgents: db.aiAgents.filter((agent) => agent.workspaceId === workspaceId).length,
+    knowledgeItems: db.knowledgeItems.filter((item) => item.workspaceId === workspaceId).length,
+    aiMessagesMonthly: db.aiUsage.find((item) => item.workspaceId === workspaceId && item.month === monthKey())?.messages ?? 0,
+    savedReplies: db.savedReplies.filter((reply) => reply.workspaceId === workspaceId).length,
   };
 }
 
@@ -45,7 +57,7 @@ export function assertPlanLimit(
 ) {
   const usage = workspaceUsage(db, workspace.id);
   const limit = PLANS[workspace.planTier].limits[resource];
-  if (usage[resource] + extra <= limit) return;
+  if (isUnlimited(limit) || usage[resource] + extra <= limit) return;
   const upgradeTo = nextPaidTier(workspace.planTier);
   const label = limitLabel(resource);
   const upgrade = upgradeTo
@@ -69,7 +81,7 @@ export function assertPlanLimit(
 export function assertFitsPlan(db: Database, workspace: Workspace, nextTier: PlanTier) {
   const usage = workspaceUsage(db, workspace.id);
   const limits = PLANS[nextTier].limits;
-  const overflow = (Object.keys(limits) as (keyof PlanLimits)[]).filter((resource) => usage[resource] > limits[resource]);
+  const overflow = (Object.keys(limits) as (keyof PlanLimits)[]).filter((resource) => !isUnlimited(limits[resource]) && usage[resource] > limits[resource]);
   if (overflow.length === 0) return;
   const detail = overflow
     .map((resource) => `${usage[resource]} ${limitLabel(resource)} (limit ${limits[resource]})`)

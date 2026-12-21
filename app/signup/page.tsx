@@ -5,9 +5,8 @@ import { useState } from "react";
 import { api, go } from "@/lib/client";
 import { TIMEZONES } from "@/lib/format";
 import { INDUSTRY_ORDER, INDUSTRIES } from "@/lib/templates";
-import { PLANS } from "@/lib/plans";
-import { PlanLimitList } from "@/components/usage-meters";
-import { CURRENCIES, PLAN_TIERS, type Currency, type IndustryTemplate, type PlanTier } from "@/lib/types";
+import { PlanPicker } from "@/components/plan-picker";
+import { CURRENCIES, type Currency, type IndustryTemplate, type PlanTier } from "@/lib/types";
 import { BrandLogo } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button, ErrorNote, Field, Select, TextInput } from "@/components/ui";
@@ -20,7 +19,7 @@ export default function SignupPage() {
   const [industry, setIndustry] = useState<IndustryTemplate>("GENERAL");
   const [currency, setCurrency] = useState<Currency>("PKR");
   const [timezone, setTimezone] = useState("Asia/Karachi");
-  const [planTier, setPlanTier] = useState<PlanTier>("PERSONAL");
+  const [planTier, setPlanTier] = useState<PlanTier>("PERSONAL_STARTER");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -116,23 +115,8 @@ export default function SignupPage() {
           </div>
         </fieldset>
         <fieldset>
-          <legend className="mb-2 text-sm font-medium">Workspace plan</legend>
-          <div className="grid gap-2 sm:grid-cols-3">
-            {PLAN_TIERS.map((tier) => (
-              <button
-                type="button"
-                key={tier}
-                aria-pressed={planTier === tier}
-                onClick={() => setPlanTier(tier)}
-                className={`rounded-2xl border p-3 text-left ${planTier === tier ? "border-[#e11d2e] bg-[var(--accent-soft)]" : "border-[var(--line)] bg-[var(--card)]"}`}
-              >
-                <span className="block text-sm font-semibold">{PLANS[tier].name}</span>
-                <span className="mt-1 block text-sm text-[var(--ink)]">${PLANS[tier].priceUsd}/month</span>
-                <span className="mt-1 block text-xs text-[var(--muted)]">{PLANS[tier].fit}</span>
-                <PlanLimitList tier={tier} />
-              </button>
-            ))}
-          </div>
+          <legend className="mb-2 text-sm font-medium">Workspace package</legend>
+          <PlanPicker value={planTier} onChange={setPlanTier} />
           <p className="mt-2 text-xs text-[var(--muted)]">The first 7 days are free on every plan.</p>
         </fieldset>
         <p className="text-sm text-[var(--muted)]">After the 7-day trial, the workspace admin pays the monthly plan on Safepay checkout.</p>

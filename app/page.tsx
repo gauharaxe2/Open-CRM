@@ -1,16 +1,14 @@
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { PLANS } from "@/lib/plans";
-import { PLAN_TIERS } from "@/lib/types";
 import { INDUSTRY_ORDER, INDUSTRIES } from "@/lib/templates";
-import { PlanLimitList } from "@/components/usage-meters";
+import { PlanPicker } from "@/components/plan-picker";
 
 const features = [
   { title: "Separate workspaces", body: "Every business keeps its own contacts, pipeline, tasks, and team. One login never sees another workspace." },
   { title: "Industry templates", body: "Start from real estate, a clinic, an agency, retail, education, or a blank sales pipeline. Rename any of it later." },
   { title: "WhatsApp follow-up", body: "Fill a template, copy it, or open WhatsApp. Draft the same note in English, Urdu, or Roman Urdu." },
-  { title: "CSV in and out", body: "Bring a spreadsheet of leads into the current workspace, and download the same workspace back out." },
+  { title: "Shared inbox and AI agent", body: "Bring website chat, email, and paid omnichannel threads into one inbox, with an AI agent that answers from your knowledge base." },
 ];
 
 export default function HomePage() {
@@ -45,7 +43,7 @@ export default function HomePage() {
               A CRM that starts from the way your industry already sells.
             </h1>
             <p className="mt-4 max-w-xl text-lg text-[var(--muted)]">
-              Open-CRM keeps each business in its own workspace, with a pipeline, contacts, tasks, and WhatsApp follow-up ready on the first day. Every plan starts with 7 days free.
+              Open-CRM keeps each business in its own workspace, with a pipeline, contacts, tasks, inbox, and WhatsApp follow-up ready on the first day. Every package starts with 7 days free.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link href="/login" className="rounded-xl bg-[#e11d2e] px-4 py-3 text-sm font-semibold text-white">
@@ -65,20 +63,10 @@ export default function HomePage() {
           </div>
         </section>
         <section className="mx-auto max-w-6xl px-4 pb-16">
-          <h2 className="text-2xl font-semibold text-[var(--ink)]">Three workspace plans</h2>
-          <p className="mt-2 text-sm text-[var(--muted)]">Every workspace starts with a 7-day free trial.</p>
-          <div className="mt-5 grid gap-3 md:grid-cols-3">
-            {PLAN_TIERS.map((tier) => (
-              <article key={tier} className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4">
-                <h3 className="font-semibold text-[var(--ink)]">{PLANS[tier].name}</h3>
-                <p className="mt-2 text-2xl font-semibold text-[var(--ink)]">
-                  ${PLANS[tier].priceUsd}
-                  <span className="text-sm font-medium text-[var(--muted)]">/month</span>
-                </p>
-                <p className="mt-2 text-sm text-[var(--muted)]">{PLANS[tier].fit}</p>
-                <PlanLimitList tier={tier} />
-              </article>
-            ))}
+          <h2 className="text-2xl font-semibold text-[var(--ink)]">Nine packages across three categories</h2>
+          <p className="mt-2 text-sm text-[var(--muted)]">Personal, Business, and Industrial each have three packages. Every workspace starts with a 7-day free trial.</p>
+          <div className="mt-5">
+            <PlanPicker />
           </div>
         </section>
         <section className="mx-auto max-w-6xl px-4 pb-16">

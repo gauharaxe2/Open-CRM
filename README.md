@@ -14,13 +14,21 @@ The live app is at https://open-crm-nine-phi.vercel.app.
 
 ## Plans and billing
 
-Workspaces choose Personal ($25/month), Business ($50/month), or Industrial ($100/month). Every workspace gets a 7-day free trial. After that, the monthly fee is paid on Safepay hosted checkout and settles to the Safepay merchant account. Card details, Apple Pay, and Google Pay are handled on Safepay.
+Workspaces choose one of nine packages in three categories. Every workspace gets a 7-day free trial. After that, the monthly fee is paid on Safepay hosted checkout and settles to the Safepay merchant account. Card details, Apple Pay, and Google Pay are handled on Safepay.
 
-| Plan | Seats | Contacts | Active deals | Custom fields | WhatsApp templates |
-| --- | --- | --- | --- | --- | --- |
-| Personal | 1 | 500 | 50 | 5 | 8 |
-| Business | 8 | 5,000 | 500 | 20 | 30 |
-| Industrial | 25 | 25,000 | 2,500 | 50 | 100 |
+| Package | Price | Seats | Contacts | Active deals | Custom fields | WhatsApp templates |
+| --- | --- | --- | --- | --- | --- | --- |
+| Personal Starter | $20 | 1 | 500 | 50 | 5 | 8 |
+| Personal Plus | $35 | 2 | 1,500 | 150 | 10 | 15 |
+| Personal Pro | $50 | 3 | 3,000 | 300 | 15 | 25 |
+| Business Core | $75 | 6 | 6,000 | 600 | 20 | 40 |
+| Business Growth | $100 | 12 | 15,000 | 1,500 | 30 | 60 |
+| Business Scale | $125 | 20 | 30,000 | 3,000 | 40 | 80 |
+| Industrial Pro | $150 | 35 | 60,000 | 6,000 | 60 | 120 |
+| Industrial Enterprise | $185 | 60 | 120,000 | 12,000 | 80 | 200 |
+| Industrial Ultimate | $230 | Unlimited | Unlimited | Unlimited | Unlimited | Unlimited |
+
+Legacy plan IDs `PERSONAL`, `BUSINESS`, and `INDUSTRIAL` map to Personal Starter, Business Core, and Industrial Pro.
 
 Plan caps are enforced on the API. `/settings/plans` shows usage meters, upgrade and downgrade, cancellation, and invoice history from Safepay webhooks.
 
@@ -45,7 +53,9 @@ See `.env.example` for every variable.
 - Firestore needs `FIREBASE_SERVICE_ACCOUNT_JSON`, or `FIREBASE_PROJECT_ID` + `FIREBASE_CLIENT_EMAIL` + `FIREBASE_PRIVATE_KEY`. Optional: `FIRESTORE_DATABASE_ID` (default `opencrm`).
 - On Vercel, set `BLOB_READ_WRITE_TOKEN` if Firestore is not configured yet.
 - Password reset email uses `RESEND_API_KEY` or SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`). If no provider is set, a platform admin can issue a one-time reset link from `/admin`.
-- `OPENAI_API_KEY` is optional. Follow-up drafts fall back to built-in English, Urdu, and Roman Urdu copy.
+- `OPENAI_API_KEY` is optional. Follow-up drafts and the AI sales agent fall back to a knowledge-base matcher and built-in English, Urdu, and Roman Urdu copy.
+- Inbox webhooks: `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `META_APP_SECRET`. Point WhatsApp at `/api/webhooks/whatsapp` and Messenger/Instagram at `/api/webhooks/meta`. The inbox simulator works before those tokens are set.
+- Each workspace can embed website chat with the script or iframe shown on `/inbox`.
 - A developer platform admin is created on startup when `DEVELOPER_ADMIN_EMAIL` and `DEVELOPER_ADMIN_PASSWORD` are set. Keep that password in the host environment.
 
 ## Deploy
