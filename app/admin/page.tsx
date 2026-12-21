@@ -76,9 +76,17 @@ export default function AdminPage() {
             </tr>
           </thead>
           <tbody>
-            {data.workspaces.map((row) => (
-              <WorkspaceRow key={row.id} row={row} onSave={save} />
-            ))}
+            {data.workspaces.length === 0 ? (
+              <tr>
+                <td className="px-4 py-6 text-[var(--muted)]" colSpan={6}>
+                  No workspaces yet.
+                </td>
+              </tr>
+            ) : (
+              data.workspaces.map((row) => (
+                <WorkspaceRow key={row.id} row={row} onSave={save} />
+              ))
+            )}
           </tbody>
         </table>
       </div>
