@@ -48,6 +48,9 @@ export function provisionWorkspace(
     safepayReference: null,
     safepaySubscriptionId: null,
     subscriptionStatus: null,
+    cancelAtPeriodEnd: false,
+    cancelledAt: null,
+    pendingPlanTier: null,
     createdAt,
   };
   db.workspaces.push(workspace);

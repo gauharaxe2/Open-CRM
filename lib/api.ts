@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { draftMessage } from "./draft";
-import { createPassportToken, createSafepayPlan, safepaySetupError, subscriptionCheckoutUrl } from "./safepay";
+import {
+  cancelSafepaySubscription,
+  createPassportToken,
+  createSafepayPlan,
+  safepaySetupError,
+  subscriptionCheckoutUrl,
+  updateSafepaySubscription,
+} from "./safepay";
 import { HttpError, isHttpError } from "./errors";
 import { isTimezone, wallTimeToIso } from "./format";
 import { COOKIE_NAME, createToken, verifyToken } from "./session-token";
@@ -108,7 +115,7 @@ export async function dispatch(req: NextRequest, slug: string[]) {
   try {
     return await route(req, slug);
   } catch (error) {
-    if (isHttpError(error)) return json(req, { error: error.message }, error.status);
+    if (isHttpError(error)) return json(req, { error: error.message, ...(error.details ?? {}) }, error.status);
     console.error(error);
     return json(req, { error: "Something went wrong" }, 500);
   }
@@ -122,6 +129,11 @@ async function route(req: NextRequest, slug: string[]) {
     if (method === "POST" && path === "auth/signup") return signup(req);
     if (method === "POST" && path === "auth/logout") return json(req, { ok: true }, 200, { clear: true });
     if (method === "GET" && path === "auth/me") return me(req);
+    if (method === "POST" && path === "auth/forgot-password") return forgotPassword(req);
+    if (method === "GET" && slug[0] === "auth" && slug[1] === "reset-password" && slug[2]) {
+      return json(req, await store.previewPasswordReset(slug[2]));
+    }
+    if (method === "POST" && path === "auth/reset-password") return resetPassword(req);
     if (method === "GET" && path === "invites/" + (slug[1] || "") && slug.length === 2) return invitePreview(slug[1]);
     if (method === "POST" && slug[0] === "invites" && slug[2] === "accept") return inviteAccept(req, slug[1]);
 
@@ -137,6 +149,7 @@ async function route(req: NextRequest, slug: string[]) {
     if (method === "GET" && path === "billing") return json(req, await store.getBilling(workspaceId));
     if (method === "PATCH" && path === "billing") return patchBilling(req, workspaceId, role);
     if (method === "POST" && path === "billing/checkout") return startCheckout(req, workspaceId, role);
+    if (method === "POST" && path === "billing/cancel") return cancelBilling(req, workspaceId, role);
 
     if (method === "GET" && path === "contacts") return json(req, await store.queryContacts(workspaceId, filters(req)));
     if (method === "POST" && path === "contacts") return createContact(req, workspaceId, role);
@@ -193,6 +206,34 @@ async function login(req: NextRequest) {
   const auth = await store.authenticate(email, password);
   if (!auth) throw new HttpError(401, "Email or password is not correct");
   return issue(req, auth.user.id, auth.workspaceId, auth.user.isSuperAdmin, safeNext(body.next));
+}
+
+async function forgotPassword(req: NextRequest) {
+  const body = await readBody(req);
+  const email = emailOf(body.email);
+  if (!validEmail(email)) throw new HttpError(400, "Enter a valid email");
+  const origin = new URL(req.url).origin;
+  const result = await store.requestPasswordReset(email, origin, "self");
+  return json(req, {
+    ok: true,
+    emailed: result.emailed,
+    adminAssisted: result.adminAssisted,
+    message: result.emailed
+      ? "If that account exists, a reset link is on its way."
+      : result.adminAssisted
+        ? "If that account exists, a platform admin can issue a one-time reset link. Outbound email is not configured yet."
+        : "If that account exists, a reset link is on its way.",
+  });
+}
+
+async function resetPassword(req: NextRequest) {
+  const body = await readBody(req);
+  const token = text(body.token, 200);
+  const password = typeof body.password === "string" ? body.password : "";
+  if (!token) throw new HttpError(400, "Reset token is missing");
+  if (password.length < 8) throw new HttpError(400, "Use a password of at least 8 characters");
+  await store.completePasswordReset(token, password);
+  return json(req, { ok: true });
 }
 
 async function signup(req: NextRequest) {
@@ -570,14 +611,15 @@ async function startCheckout(req: NextRequest, workspaceId: string, role: Role) 
   const setupError = safepaySetupError();
   if (setupError) throw new HttpError(503, setupError);
   const billing = await store.getBilling(workspaceId);
-  let planId = await store.savedSafepayPlan(billing.planTier);
+  const checkoutTier = billing.pendingPlanTier ?? billing.planTier;
+  let planId = await store.savedSafepayPlan(checkoutTier);
   if (!planId) {
     try {
-      planId = await createSafepayPlan(billing.planTier);
+      planId = await createSafepayPlan(checkoutTier);
     } catch (error) {
       throw new HttpError(502, error instanceof Error ? error.message : "Could not create the Safepay plan");
     }
-    await store.rememberSafepayPlan(billing.planTier, planId);
+    await store.rememberSafepayPlan(checkoutTier, planId);
   }
   const reference = `oc_${workspaceId}_${Date.now()}`;
   await store.startSafepayCheckout(workspaceId, role, reference);
@@ -598,10 +640,36 @@ async function startCheckout(req: NextRequest, workspaceId: string, role: Role) 
   return json(req, { url });
 }
 
+async function cancelBilling(req: NextRequest, workspaceId: string, role: Role) {
+  const body = await readBody(req);
+  const immediate = body.immediate === true;
+  const billing = await store.getBilling(workspaceId);
+  const subscriptionId = (await store.getWorkspace(workspaceId)).workspace.safepaySubscriptionId;
+  if (subscriptionId && process.env.SAFEPAY_SECRET_KEY) {
+    try {
+      if (immediate) await cancelSafepaySubscription(subscriptionId);
+      else await updateSafepaySubscription(subscriptionId, { cancel_at_period_end: true });
+    } catch (error) {
+      throw new HttpError(502, error instanceof Error ? error.message : "Could not update the Safepay subscription");
+    }
+  }
+  if (immediate) return json(req, await store.markSubscriptionCancelled(workspaceId, role));
+  const marked = await store.markCancelAtPeriodEnd(workspaceId, role);
+  return json(req, marked.billing ?? billing);
+}
+
 async function admin(req: NextRequest, method: string, slug: string[]) {
   const ctx = await requireUser(req);
   if (!ctx.user.isSuperAdmin) throw new HttpError(403, "Platform admin only");
   if (method === "GET" && slug.join("/") === "admin/overview") return json(req, await store.adminOverview());
+  if (method === "POST" && slug.join("/") === "admin/password-resets") {
+    const body = await readBody(req);
+    const email = emailOf(body.email);
+    if (!validEmail(email)) throw new HttpError(400, "Enter a valid email");
+    const result = await store.requestPasswordReset(email, new URL(req.url).origin, "admin");
+    if (!result.resetUrl) throw new HttpError(404, "No account uses that email");
+    return json(req, { ok: true, resetUrl: result.resetUrl, expiresInMinutes: 60 });
+  }
   if (method === "PATCH" && slug[0] === "admin" && slug[1] === "workspaces" && slug[2]) {
     const body = await readBody(req);
     if (body.planTier !== undefined && !isOneOf(PLAN_TIERS, body.planTier)) throw new HttpError(400, "Unknown plan");

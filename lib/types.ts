@@ -61,6 +61,9 @@ export type Workspace = {
   safepayReference: string | null;
   safepaySubscriptionId: string | null;
   subscriptionStatus: string | null;
+  cancelAtPeriodEnd: boolean;
+  cancelledAt: string | null;
+  pendingPlanTier: PlanTier | null;
   createdAt: string;
 };
 
@@ -168,6 +171,32 @@ export type Activity = {
   createdAt: string;
 };
 
+export type PasswordReset = {
+  id: string;
+  userId: string;
+  email: string;
+  tokenHash: string;
+  expiresAt: string;
+  usedAt: string | null;
+  createdAt: string;
+  createdBy: "self" | "admin";
+};
+
+export type BillingEvent = {
+  id: string;
+  workspaceId: string | null;
+  eventToken: string | null;
+  type: string;
+  status: string;
+  amountUsd: number | null;
+  currency: string;
+  reference: string | null;
+  subscriptionId: string | null;
+  transactionId: string | null;
+  planTier: PlanTier | null;
+  createdAt: string;
+};
+
 export type Database = {
   users: User[];
   workspaces: Workspace[];
@@ -181,6 +210,8 @@ export type Database = {
   tasks: Task[];
   templates: WhatsTemplate[];
   activities: Activity[];
+  passwordResets: PasswordReset[];
+  billingEvents: BillingEvent[];
   safepayPlans: Partial<Record<PlanTier, string>>;
   safepayEvents: string[];
 };

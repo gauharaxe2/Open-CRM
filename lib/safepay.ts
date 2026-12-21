@@ -11,6 +11,9 @@ export type SafepayEvent = {
     reference?: string;
     status?: string;
     transaction_id?: string;
+    amount?: number | string;
+    currency?: string;
+    cancel_at_period_end?: boolean;
     current_period_end_date?: { seconds?: number };
   };
 };
@@ -21,6 +24,10 @@ function envName() {
 
 export function safepayConfigured() {
   return Boolean(process.env.SAFEPAY_SECRET_KEY && process.env.SAFEPAY_WEBHOOK_SECRET);
+}
+
+export function safepayWebhookConfigured() {
+  return Boolean(process.env.SAFEPAY_WEBHOOK_SECRET);
 }
 
 export function safepaySetupError() {
@@ -66,7 +73,7 @@ async function safepayFetch(path: string, init?: RequestInit) {
 
 export async function createSafepayPlan(tier: PlanTier) {
   const plan = PLANS[tier];
-  const body = await safepayFetch("/client/plans/v1", {
+  const body = await safepayFetch("/client/plans/v1/", {
     method: "POST",
     body: JSON.stringify({
       amount: String(plan.priceUsd * 100),
@@ -79,9 +86,10 @@ export async function createSafepayPlan(tier: PlanTier) {
       active: true,
     }),
   });
-  const data = body?.data as { token?: string } | undefined;
-  if (!data?.token) throw new Error("Safepay did not return a plan id");
-  return data.token;
+  const data = body?.data as { token?: string; plan_id?: string } | undefined;
+  const planId = data?.token || data?.plan_id;
+  if (!planId) throw new Error("Safepay did not return a plan id");
+  return planId;
 }
 
 export async function createPassportToken() {
@@ -118,6 +126,20 @@ export function verifySafepaySignature(rawBody: string, signature: string | null
   } catch {
     return false;
   }
+}
+
+export async function updateSafepaySubscription(subscriptionId: string, patch: { cancel_at_period_end?: boolean }) {
+  return safepayFetch(`/client/subscriptions/v1/${subscriptionId}`, {
+    method: "PUT",
+    body: JSON.stringify(patch),
+  });
+}
+
+export async function cancelSafepaySubscription(subscriptionId: string) {
+  return safepayFetch(`/client/subscriptions/v1/${subscriptionId}/cancel`, {
+    method: "POST",
+    body: "{}",
+  });
 }
 
 export function periodEndIso(seconds: number | undefined) {
