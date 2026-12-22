@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { Manrope, Noto_Sans_Arabic } from "next/font/google";
 import { PoweredBy } from "@/components/powered-by";
+import { Preloader } from "@/components/preloader";
 import { PwaRegister } from "@/components/pwa-register";
 import "./globals.css";
 
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="min-h-full antialiased">
+        <Preloader />
         {children}
         <Suspense fallback={null}>
           <PoweredBy />
