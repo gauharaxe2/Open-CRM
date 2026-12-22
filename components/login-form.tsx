@@ -42,7 +42,7 @@ export function LoginForm() {
     <div className="min-h-screen">
     <header className="flex items-center justify-between gap-3 bg-black px-4 py-4 text-white lg:hidden">
       <div className="flex items-center gap-3">
-        <BrandLogo size={72} />
+        <BrandLogo size={120} />
         <div>
           <p className="text-sm font-semibold text-white">AI CRM SPACE</p>
           <p className="text-xs text-slate-400">by Axe&apos;s Era Enterprises</p>
@@ -53,7 +53,7 @@ export function LoginForm() {
     <div className="grid min-h-screen lg:grid-cols-2">
       <section className="hidden bg-[#050505] text-white lg:flex lg:flex-col lg:justify-between lg:p-12">
         <div>
-          <BrandLogo size={180} />
+          <BrandLogo size={260} />
           <p className="mt-3 text-sm font-semibold text-[#e11d2e]">AI CRM SPACE</p>
           <p className="mt-1 text-xs text-slate-400">by Axe&apos;s Era Enterprises</p>
           <h1 className="mt-6 max-w-md text-4xl font-semibold tracking-tight">One product for a Multan desk and a New York desk.</h1>

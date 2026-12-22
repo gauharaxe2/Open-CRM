@@ -17,7 +17,7 @@ export function AdminShell({ session, children }: { session: ClientSession; chil
       <header className="border-b border-white/10 bg-[#050505] text-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4">
           <div className="flex items-center gap-3">
-            <BrandLogo size={80} />
+            <BrandLogo size={128} />
             <div>
               <p className="text-xs uppercase tracking-[0.16em] text-[#e11d2e]">Platform</p>
               <p className="text-lg font-semibold">AI CRM SPACE admin</p>

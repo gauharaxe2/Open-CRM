@@ -1,4 +1,4 @@
-const CACHE = "open-crm-shell-v2";
+const CACHE = "open-crm-shell-v3";
 const PRECACHE = ["/", "/login", "/icons/icon-192.png", "/icons/icon-512.png", "/logo.png"];
 
 self.addEventListener("install", (event) => {
