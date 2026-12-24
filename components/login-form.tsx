@@ -51,8 +51,12 @@ export function LoginForm() {
       <ThemeToggle tone="header" />
     </header>
     <div className="grid min-h-screen lg:grid-cols-2">
-      <section className="hidden bg-[#050505] text-white lg:flex lg:flex-col lg:justify-between lg:p-12">
-        <div>
+      <section className="relative hidden overflow-hidden bg-black text-white lg:flex lg:flex-col lg:justify-between lg:p-12">
+        {/* The panel art is a local file, so a plain image avoids the image optimizer. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/signin-panel.jpg" alt="" className="absolute inset-0 h-full w-full object-cover object-right-bottom" />
+        <div className="absolute inset-0 bg-gradient-to-r from-black via-black/75 to-black/20" />
+        <div className="relative z-10">
           <BrandLogo size={260} />
           <p className="mt-3 text-sm font-semibold text-[#e11d2e]">AI CRM SPACE</p>
           <p className="mt-1 text-xs text-slate-400">by Axe&apos;s Era Enterprises</p>
