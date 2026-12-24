@@ -205,6 +205,9 @@ async function route(req: NextRequest, slug: string[]) {
       return json(req, await store.removeMember(workspaceId, role, slug[1]));
     }
     if (method === "POST" && path === "invites") return createInvite(req, workspaceId, role);
+    if (method === "DELETE" && slug[0] === "invites" && slug.length === 2) {
+      return json(req, await store.cancelInvite(workspaceId, role, slug[1]));
+    }
 
     if (method === "POST" && path === "stages") return mutateStage(req, workspaceId, role);
     if (method === "POST" && path === "stages/reorder") return reorder(req, workspaceId, role, "stages");

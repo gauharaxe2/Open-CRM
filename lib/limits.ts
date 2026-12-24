@@ -26,8 +26,11 @@ export function workspaceUsage(db: Database, workspaceId: string): UsageSnapshot
   );
   const userIds = new Set(db.users.map((user) => user.id));
   const members = db.memberships.filter((member) => member.workspaceId === workspaceId && userIds.has(member.userId)).length;
+  const pendingInvites = db.invites.filter(
+    (invite) => invite.workspaceId === workspaceId && !invite.acceptedAt && invite.expiresAt >= new Date().toISOString(),
+  ).length;
   return {
-    seats: members,
+    seats: members + pendingInvites,
     contacts: db.contacts.filter((contact) => contact.workspaceId === workspaceId).length,
     activeDeals: db.deals.filter((deal) => deal.workspaceId === workspaceId && openStageIds.has(deal.stageId)).length,
     customFields: db.fields.filter((field) => field.workspaceId === workspaceId).length,

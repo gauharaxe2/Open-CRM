@@ -250,6 +250,55 @@ export async function signup(input: {
   });
 }
 
+export async function acceptGoogleInvite(email: string, googleSub: string, name: string) {
+  return updateDb((db) => {
+    const invite = db.invites.find((item) => item.email === email && !item.acceptedAt && item.expiresAt >= nowIso());
+    if (!invite) return null;
+    const workspace = requireWorkspace(db, invite.workspaceId);
+    assertWritable(workspace);
+    let user = db.users.find((item) => item.googleSub === googleSub || item.email === email);
+    if (user?.isSuperAdmin) throw new HttpError(400, "That email belongs to the platform admin");
+    if (user?.googleSub && user.googleSub !== googleSub) {
+      throw new HttpError(409, "That email is already linked to a different Google account");
+    }
+    const membership = user ? db.memberships.find((item) => item.userId === user!.id) : undefined;
+    if (membership && membership.workspaceId !== invite.workspaceId) {
+      throw new HttpError(409, "That email already belongs to another workspace");
+    }
+    if (!user) {
+      user = {
+        id: newId(),
+        email,
+        name: name || email.split("@")[0] || "Teammate",
+        passwordHash: "",
+        googleSub,
+        isSuperAdmin: false,
+        createdAt: nowIso(),
+      };
+      db.users.push(user);
+    } else {
+      user.googleSub = googleSub;
+      if (!user.name && name) user.name = name;
+    }
+    if (!membership) {
+      db.memberships.push({ id: newId(), workspaceId: invite.workspaceId, userId: user.id, role: invite.role, createdAt: nowIso() });
+    }
+    invite.acceptedAt = nowIso();
+    logActivity(db, invite.workspaceId, `${user.name} joined with Google as ${invite.role.toLowerCase()}.`);
+    return { user: publicUser(user), workspaceId: invite.workspaceId };
+  });
+}
+
+export async function cancelInvite(workspaceId: string, role: Role, inviteId: string) {
+  if (!can(role, "team")) throw new HttpError(403, "Only an admin can cancel an invite");
+  return updateDb((db) => {
+    const invite = db.invites.find((item) => item.id === inviteId && item.workspaceId === workspaceId && !item.acceptedAt);
+    if (!invite) throw new HttpError(404, "Invite not found");
+    db.invites = db.invites.filter((item) => item.id !== inviteId);
+    return { ok: true };
+  });
+}
+
 export async function findGoogleAccount(email: string, googleSub: string) {
   return viewDb((db) => {
     const user = db.users.find((item) => item.googleSub === googleSub || item.email === email) ?? null;
@@ -1037,7 +1086,12 @@ export async function draftContext(workspaceId: string, contactId: string, dealI
 }
 
 export async function listTeam(workspaceId: string) {
-  return viewDb((db) => ({ members: membersOf(db, workspaceId), invites: db.invites.filter((invite) => invite.workspaceId === workspaceId && !invite.acceptedAt) }));
+  return viewDb((db) => ({
+    members: membersOf(db, workspaceId),
+    invites: db.invites
+      .filter((invite) => invite.workspaceId === workspaceId && !invite.acceptedAt)
+      .map((invite) => ({ id: invite.id, email: invite.email, role: invite.role, expiresAt: invite.expiresAt })),
+  }));
 }
 
 export async function addMember(
@@ -1115,6 +1169,13 @@ export async function createInvite(workspaceId: string, role: Role, email: strin
     const workspace = requireWorkspace(db, workspaceId);
     assertWritable(workspace);
     assertPlanLimit(db, workspace, "seats");
+    if (db.invites.some((item) => item.workspaceId === workspaceId && item.email === email && !item.acceptedAt && item.expiresAt >= nowIso())) {
+      throw new HttpError(409, "That email already has a Google invite");
+    }
+    const memberUser = db.users.find((item) => item.email === email);
+    if (memberUser && db.memberships.some((item) => item.workspaceId === workspaceId && item.userId === memberUser.id)) {
+      throw new HttpError(409, "That person is already on this workspace");
+    }
     const invite = {
       id: newId(),
       workspaceId,

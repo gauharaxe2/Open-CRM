@@ -9,7 +9,7 @@ import { can } from "@/lib/permissions";
 import { ROLES, type Role } from "@/lib/types";
 
 type Member = { id: string; userId: string; name: string; email: string; role: Role };
-type Payload = { members: Member[]; invites: { email: string; role: Role; token: string }[] };
+type Payload = { members: Member[]; invites: { id: string; email: string; role: Role; expiresAt: string }[] };
 
 export default function TeamPage() {
   const { role, user } = useSession();
@@ -37,10 +37,28 @@ export default function TeamPage() {
         }),
       });
       formEl.reset();
-      setNotice("Teammate added. They can sign in with that email and password.");
+      setNotice("Teammate added. They can sign in with that email and permanent password, or with Google if that Google account uses the same email.");
       await reload();
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Could not add");
+    }
+  }
+
+  async function inviteGoogle(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formEl = event.currentTarget;
+    const form = new FormData(formEl);
+    setFormError("");
+    try {
+      await api("/api/invites", {
+        method: "POST",
+        body: JSON.stringify({ email: form.get("email"), role: form.get("role") }),
+      });
+      formEl.reset();
+      setNotice("Google invite saved. They join this workspace when they continue with Google using that email.");
+      await reload();
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Could not save the Google invite");
     }
   }
 
@@ -94,7 +112,7 @@ export default function TeamPage() {
         </ul>
       </Card>
       {manage ? (
-        <div className="mt-4">
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <Card>
             <h2 className="font-semibold">Add teammate</h2>
             <form className="mt-3 space-y-3" onSubmit={(event) => void add(event)}>
@@ -104,7 +122,7 @@ export default function TeamPage() {
               <Field label="Email">
                 <TextInput name="email" type="email" required />
               </Field>
-              <Field label="Temporary password">
+              <Field label="Permanent password" hint="At least 8 characters. This stays their password.">
                 <TextInput name="password" type="text" minLength={8} required />
               </Field>
               <Field label="Role">
@@ -117,6 +135,46 @@ export default function TeamPage() {
               </Field>
               <Button type="submit">Add to workspace</Button>
             </form>
+          </Card>
+          <Card>
+            <h2 className="font-semibold">Invite with Google</h2>
+            <p className="mt-1 text-sm text-[var(--muted)]">They sign in with Google using this email and join this workspace. No password is needed.</p>
+            <form className="mt-3 space-y-3" onSubmit={(event) => void inviteGoogle(event)}>
+              <Field label="Google email">
+                <TextInput name="email" type="email" required />
+              </Field>
+              <Field label="Role">
+                <Select name="role" defaultValue="AGENT">
+                  <option>AGENT</option>
+                  <option>MANAGER</option>
+                  <option>ADMIN</option>
+                </Select>
+              </Field>
+              <Button type="submit" variant="gold">
+                Invite with Google
+              </Button>
+            </form>
+            {data.invites.length > 0 ? (
+              <ul className="mt-4 space-y-2">
+                {data.invites.map((invite) => (
+                  <li key={invite.id} className="flex items-center justify-between gap-2 text-sm">
+                    <span>
+                      {invite.email} · {invite.role.toLowerCase()}
+                    </span>
+                    <button
+                      className="font-semibold text-[#9f1239]"
+                      onClick={() =>
+                        void api(`/api/invites/${invite.id}`, { method: "DELETE" })
+                          .then(() => reload())
+                          .catch((err: unknown) => setFormError(err instanceof Error ? err.message : "Could not cancel the invite"))
+                      }
+                    >
+                      Cancel
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </Card>
         </div>
       ) : null}
