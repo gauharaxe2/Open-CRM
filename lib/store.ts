@@ -122,6 +122,19 @@ function userName(db: Database, id: string | null) {
   return db.users.find((user) => user.id === id)?.name ?? "";
 }
 
+function lastDays(timeZone: string, count: number) {
+  const days: string[] = [];
+  const today = todayKey(timeZone);
+  const [year, month, day] = today.split("-").map(Number);
+  const cursor = new Date(Date.UTC(year, month - 1, day));
+  for (let i = count - 1; i >= 0; i -= 1) {
+    const point = new Date(cursor);
+    point.setUTCDate(cursor.getUTCDate() - i);
+    days.push(point.toISOString().slice(0, 10));
+  }
+  return days;
+}
+
 function stagesOf(db: Database, workspaceId: string) {
   return db.stages.filter((stage) => stage.workspaceId === workspaceId).sort((a, b) => a.order - b.order);
 }
@@ -405,6 +418,10 @@ export async function dashboard(workspaceId: string) {
         .filter((item) => item.workspaceId === workspaceId)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
         .slice(0, 12),
+      trend: lastDays(workspace.timezone, 14).map((day) => {
+        const rows = deals.filter((deal) => dayKey(deal.createdAt, workspace.timezone) === day);
+        return { day, deals: rows.length, value: rows.reduce((sum, deal) => sum + deal.amount, 0) };
+      }),
       coachEnabled: PLANS[workspace.planTier].features.dealCoach,
     };
   });
