@@ -107,7 +107,10 @@ export default function TasksPage() {
               {can(role, "delete") ? (
                 <button
                   className="text-sm text-[#9f1239]"
-                  onClick={() => void api(`/api/tasks/${task.id}`, { method: "DELETE" }).then(() => reload())}
+                  onClick={() => {
+                    if (!window.confirm(`Delete ${task.title}?`)) return;
+                    void api(`/api/tasks/${task.id}`, { method: "DELETE" }).then(() => reload());
+                  }}
                 >
                   Delete
                 </button>

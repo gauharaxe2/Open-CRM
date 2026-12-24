@@ -16,6 +16,7 @@ const NAV = [
   { href: "/ai-agent", label: "AI Agent" },
   { href: "/automations", label: "Automations" },
   { href: "/quotes", label: "Quotes" },
+  { href: "/leads", label: "Leads" },
   { href: "/contacts", label: "Contacts" },
   { href: "/pipeline", label: "Pipeline" },
   { href: "/tasks", label: "Tasks" },

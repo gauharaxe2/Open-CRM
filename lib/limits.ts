@@ -24,12 +24,10 @@ export function workspaceUsage(db: Database, workspaceId: string): UsageSnapshot
   const openStageIds = new Set(
     db.stages.filter((stage) => stage.workspaceId === workspaceId && stage.kind === "OPEN").map((stage) => stage.id),
   );
-  const members = db.memberships.filter((member) => member.workspaceId === workspaceId).length;
-  const pendingInvites = db.invites.filter(
-    (invite) => invite.workspaceId === workspaceId && !invite.acceptedAt && invite.expiresAt >= new Date().toISOString(),
-  ).length;
+  const userIds = new Set(db.users.map((user) => user.id));
+  const members = db.memberships.filter((member) => member.workspaceId === workspaceId && userIds.has(member.userId)).length;
   return {
-    seats: members + pendingInvites,
+    seats: members,
     contacts: db.contacts.filter((contact) => contact.workspaceId === workspaceId).length,
     activeDeals: db.deals.filter((deal) => deal.workspaceId === workspaceId && openStageIds.has(deal.stageId)).length,
     customFields: db.fields.filter((field) => field.workspaceId === workspaceId).length,

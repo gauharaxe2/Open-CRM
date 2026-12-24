@@ -104,9 +104,25 @@ export default function QuotesPage() {
                   <p className="text-[var(--muted)]">
                     {quote.contactName} · {quote.currency} {quote.totals.total.toLocaleString()}
                   </p>
-                  <a className="text-[#ff4d57]" href={`/quote/${quote.token}`} target="_blank" rel="noreferrer">
-                    Open public quote
-                  </a>
+                  <div className="mt-1 flex items-center gap-3">
+                    <a className="text-[#ff4d57]" href={`/quote/${quote.token}`} target="_blank" rel="noreferrer">
+                      Open public quote
+                    </a>
+                    <button
+                      className="font-semibold text-[#9f1239]"
+                      onClick={() => {
+                        if (!window.confirm(`Delete ${quote.title}?`)) return;
+                        void api(`/api/quotes/${quote.id}`, { method: "DELETE" })
+                          .then(() => {
+                            setNotice("");
+                            return reload();
+                          })
+                          .catch((err: unknown) => setNotice(err instanceof Error ? err.message : "Could not delete quote"));
+                      }}
+                    >
+                      Delete
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>

@@ -270,6 +270,7 @@ async function route(req: NextRequest, slug: string[]) {
     if (method === "GET" && path === "quotes") return json(req, await quotes.listQuotes(workspaceId));
     if (method === "POST" && path === "quotes") return createQuote(req, workspaceId, role);
     if (method === "GET" && slug[0] === "quotes" && slug.length === 2) return json(req, await quotes.getQuote(workspaceId, slug[1]));
+    if (method === "DELETE" && slug[0] === "quotes" && slug.length === 2) return json(req, await quotes.deleteQuote(workspaceId, role, slug[1]));
 
     if (method === "GET" && path === "coach") return json(req, await coach.coachDesk(workspaceId));
     if (method === "PATCH" && path === "coach") {

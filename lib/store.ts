@@ -131,8 +131,9 @@ function fieldsOf(db: Database, workspaceId: string) {
 }
 
 function membersOf(db: Database, workspaceId: string) {
+  const userIds = new Set(db.users.map((user) => user.id));
   return db.memberships
-    .filter((member) => member.workspaceId === workspaceId)
+    .filter((member) => member.workspaceId === workspaceId && userIds.has(member.userId))
     .map((member) => ({
       id: member.id,
       userId: member.userId,
@@ -570,6 +571,7 @@ export async function deleteContact(workspaceId: string, role: Role, id: string)
     );
     db.inboxMessages = db.inboxMessages.filter((item) => !conversationIds.has(item.conversationId));
     db.conversations = db.conversations.filter((item) => !conversationIds.has(item.id));
+    db.quotes = db.quotes.filter((quote) => !(quote.workspaceId === workspaceId && (quote.contactId === id || (quote.dealId && dealIds.has(quote.dealId)))));
     db.contacts = db.contacts.filter((item) => item.id !== id);
     logActivity(db, workspaceId, `${contact.name} was removed, along with linked deals.`);
     return { ok: true };
@@ -1096,7 +1098,11 @@ export async function removeMember(workspaceId: string, actorRole: Role, members
       const owners = db.memberships.filter((item) => item.workspaceId === workspaceId && item.role === "OWNER");
       if (owners.length <= 1) throw new HttpError(400, "The workspace needs at least one owner");
     }
+    const removedEmail = db.users.find((user) => user.id === member.userId)?.email;
     db.memberships = db.memberships.filter((item) => item.id !== membershipId);
+    if (removedEmail) {
+      db.invites = db.invites.filter((invite) => !(invite.workspaceId === workspaceId && invite.email === removedEmail && !invite.acceptedAt));
+    }
     logActivity(db, workspaceId, `${userName(db, member.userId)} was removed from the workspace.`);
     return { ok: true };
   });
@@ -1329,7 +1335,7 @@ export async function adminOverview() {
           ownerEmail: owner?.email ?? "",
           contacts: db.contacts.filter((contact) => contact.workspaceId === workspace.id).length,
           deals: db.deals.filter((deal) => deal.workspaceId === workspace.id).length,
-          members: db.memberships.filter((member) => member.workspaceId === workspace.id).length,
+          members: db.memberships.filter((member) => member.workspaceId === workspace.id && db.users.some((user) => user.id === member.userId)).length,
         };
       })
       .sort((a, b) => a.name.localeCompare(b.name)),
