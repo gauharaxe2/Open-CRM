@@ -571,6 +571,7 @@ export async function createContact(
       source: input.source,
       tags: input.tags,
       assigneeId: input.assigneeId,
+      whatsappOptIn: false,
       custom: customFrom(fieldsOf(db, workspaceId), input.custom),
       createdAt: stamp,
       updatedAt: stamp,
@@ -728,6 +729,7 @@ export async function importContacts(workspaceId: string, role: Role, csvText: s
         source: sourceIndex >= 0 ? (row[sourceIndex] || "").trim().slice(0, 80) : "CSV import",
         tags,
         assigneeId,
+        whatsappOptIn: false,
         custom,
         createdAt: stamp,
         updatedAt: stamp,
@@ -1046,7 +1048,18 @@ export async function createTemplate(
     const workspace = requireWorkspace(db, workspaceId);
     assertWritable(workspace);
     assertPlanLimit(db, workspace, "whatsappTemplates");
-    const template = { id: newId(), workspaceId, name: input.name, body: input.body, language: input.language, createdAt: nowIso() };
+    const template = {
+      id: newId(),
+      workspaceId,
+      name: input.name,
+      body: input.body,
+      language: input.language,
+      metaName: "",
+      metaLanguage: input.language === "ur" ? "ur" : "en",
+      metaStatus: "LOCAL",
+      category: "UTILITY",
+      createdAt: nowIso(),
+    };
     db.templates.push(template);
     return template;
   });

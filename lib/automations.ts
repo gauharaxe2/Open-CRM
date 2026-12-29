@@ -173,6 +173,7 @@ async function runAction(workspace: Workspace, payload: AutomationPayload, actio
         transcript: null,
         summary: null,
         externalId: null,
+        deliveryStatus: "queued",
         createdAt: stamp,
       });
       conversation.lastOutboundAt = stamp;
@@ -534,6 +535,7 @@ export async function acceptInboundHook(slug: string, apiKey: string, body: Reco
       source: "Inbound webhook",
       tags: ["webhook"],
       assigneeId: null,
+      whatsappOptIn: false,
       custom: {},
       createdAt: stamp,
       updatedAt: stamp,

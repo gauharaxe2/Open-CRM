@@ -90,6 +90,10 @@ export function provisionWorkspace(
       name: template.name,
       body: template.body,
       language: template.language,
+      metaName: "",
+      metaLanguage: template.language === "ur" ? "ur" : "en",
+      metaStatus: "LOCAL",
+      category: "UTILITY",
       createdAt,
     });
   });

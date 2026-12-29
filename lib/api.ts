@@ -17,6 +17,8 @@ import * as inbox from "./inbox";
 import * as automations from "./automations";
 import * as quotes from "./quotes";
 import * as coach from "./coach";
+import * as whatsapp from "./whatsapp";
+import * as growth from "./growth";
 import { coerceTier } from "./plans";
 import {
   AGENT_LANGUAGE_MODES,
@@ -274,6 +276,48 @@ async function route(req: NextRequest, slug: string[]) {
     if (method === "POST" && path === "quotes") return createQuote(req, workspaceId, role);
     if (method === "GET" && slug[0] === "quotes" && slug.length === 2) return json(req, await quotes.getQuote(workspaceId, slug[1]));
     if (method === "DELETE" && slug[0] === "quotes" && slug.length === 2) return json(req, await quotes.deleteQuote(workspaceId, role, slug[1]));
+
+    if (method === "GET" && path === "whatsapp") return json(req, await whatsapp.whatsappDesk(workspaceId, new URL(req.url).origin));
+    if (method === "POST" && path === "whatsapp/templates/sync") return json(req, await whatsapp.syncWhatsAppTemplates(workspaceId, role));
+    if (method === "POST" && path === "whatsapp/templates") {
+      const body = await readBody(req);
+      return json(req, { template: await whatsapp.submitWhatsAppTemplate(workspaceId, role, { name: text(body.name, 80), body: text(body.body, 1024), language: text(body.language, 12) || "en", category: text(body.category, 20) || "UTILITY" }) });
+    }
+    if (method === "POST" && path === "whatsapp/broadcast") {
+      const body = await readBody(req);
+      return json(req, { broadcast: await whatsapp.sendWhatsAppBroadcast(workspaceId, role, { name: text(body.name, 80), tag: text(body.tag, 40), templateId: text(body.templateId, 80), body: text(body.body, 1000) }) });
+    }
+    if (method === "POST" && path === "whatsapp/quote") {
+      const body = await readBody(req);
+      return json(req, await whatsapp.sendWhatsAppQuote(workspaceId, role, text(body.quoteId, 80), new URL(req.url).origin));
+    }
+    if (method === "POST" && path === "whatsapp/media") {
+      const body = await readBody(req);
+      const kind = body.kind === "document" || body.kind === "video" ? body.kind : "image";
+      return json(req, await whatsapp.sendWhatsAppMediaMessage(workspaceId, role, { contactId: text(body.contactId, 80), link: text(body.link, 500), kind, caption: text(body.caption, 400) }));
+    }
+    if (method === "POST" && path === "whatsapp/opt-in") {
+      const body = await readBody(req);
+      return json(req, await whatsapp.setWhatsAppOptIn(workspaceId, role, text(body.contactId, 80), body.optIn !== false));
+    }
+    if (method === "GET" && path === "growth") return json(req, await growth.growthDesk(workspaceId));
+    if (method === "PATCH" && path === "growth") return json(req, { settings: await growth.saveGrowthSettings(workspaceId, role, await readBody(req)) });
+    if (method === "POST" && path === "growth/conversion") {
+      const body = await readBody(req);
+      return json(req, await growth.recordAdConversion(workspaceId, role, { dealId: text(body.dealId, 80), eventName: text(body.eventName, 40) || "Purchase" }));
+    }
+    if (method === "POST" && path === "growth/call") {
+      const body = await readBody(req);
+      return json(req, { call: await growth.logMissedCall(workspaceId, role, { fromNumber: text(body.fromNumber, 40), contactId: typeof body.contactId === "string" && body.contactId ? body.contactId : null }) });
+    }
+    if (method === "POST" && path === "growth/review") {
+      const body = await readBody(req);
+      return json(req, { review: await growth.requestReview(workspaceId, role, text(body.contactId, 80)) });
+    }
+    if (method === "POST" && path === "growth/note") {
+      const body = await readBody(req);
+      return json(req, { note: await growth.saveMeetingNote(workspaceId, role, { title: text(body.title, 120), transcript: text(body.transcript, 8000), contactId: typeof body.contactId === "string" && body.contactId ? body.contactId : null }) });
+    }
 
     if (method === "GET" && path === "coach") return json(req, await coach.coachDesk(workspaceId));
     if (method === "PATCH" && path === "coach") {
@@ -774,6 +818,8 @@ async function patchChannel(req: NextRequest, workspaceId: string, role: Role, c
     enabled: typeof body.enabled === "boolean" ? body.enabled : undefined,
     displayName: body.displayName !== undefined ? text(body.displayName, 80) : undefined,
     phoneNumberId: body.phoneNumberId !== undefined ? text(body.phoneNumberId, 80) : undefined,
+    wabaId: body.wabaId !== undefined ? text(body.wabaId, 80) : undefined,
+    businessPhone: body.businessPhone !== undefined ? text(body.businessPhone, 40) : undefined,
     accessToken: typeof body.accessToken === "string" && body.accessToken && !body.accessToken.includes("••••") ? body.accessToken : undefined,
     verifyToken: body.verifyToken !== undefined ? text(body.verifyToken, 120) : undefined,
     pageId: body.pageId !== undefined ? text(body.pageId, 80) : undefined,
