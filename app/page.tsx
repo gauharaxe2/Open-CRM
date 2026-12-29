@@ -18,7 +18,7 @@ export default function HomePage() {
       <header className="bg-black text-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-5">
         <div className="flex min-w-0 items-center gap-3">
-          <BrandLogo size={96} />
+          <BrandLogo size={160} />
           <div>
             <p className="whitespace-nowrap font-semibold leading-tight text-white">AI CRM SPACE</p>
             <p className="text-[11px] leading-snug text-slate-400 sm:whitespace-nowrap sm:text-xs">by Axe&apos;s Era Enterprises</p>

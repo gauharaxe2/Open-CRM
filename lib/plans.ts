@@ -43,6 +43,12 @@ export type PlanFeatures = {
   instantPay: boolean;
   outboundWebhooks: boolean;
   apiKeys: boolean;
+  whatsappBroadcasts: boolean;
+  adsAttribution: boolean;
+  reviews: boolean;
+  notetaker: boolean;
+  voiceReceptionist: boolean;
+  whiteLabel: boolean;
 };
 
 export type PlanDefinition = {
@@ -79,7 +85,7 @@ export const PLANS: Record<PlanTier, PlanDefinition> = {
     fit: "Solo operators who need a pipeline, contacts, website chat, and email follow-up.",
     recommended: false,
     limits: { seats: 1, contacts: 500, activeDeals: 50, customFields: 5, whatsappTemplates: 8, aiAgents: 0, knowledgeItems: 0, aiMessagesMonthly: 0, savedReplies: 0, automations: 0, quotes: 0 },
-    features: { inboxChannels: EMAIL_CHAT, aiCopilot: false, aiAgent: false, voiceNotes: false, omnichannel: false, savedReplies: false, paymentLinks: false, booking: false, assignment: false, followUpRules: false, quotes: false, automations: false, dealCoach: false, eSign: false, instantPay: false, outboundWebhooks: false, apiKeys: false },
+    features: { inboxChannels: EMAIL_CHAT, aiCopilot: false, aiAgent: false, voiceNotes: false, omnichannel: false, savedReplies: false, paymentLinks: false, booking: false, assignment: false, followUpRules: false, quotes: false, automations: false, dealCoach: false, eSign: false, instantPay: false, outboundWebhooks: false, apiKeys: false, whatsappBroadcasts: false, adsAttribution: false, reviews: false, notetaker: false, voiceReceptionist: false, whiteLabel: false },
     highlights: ["Core CRM", "Website chat widget and email inbox", "Manual WhatsApp drafter"],
     matrix: matrix(["Core CRM", "Web chat widget", "Email inbox", "Manual WhatsApp drafter"]),
   },
@@ -92,7 +98,7 @@ export const PLANS: Record<PlanTier, PlanDefinition> = {
     fit: "Freelancers who want AI reply help, saved replies, and cleaner lead capture.",
     recommended: true,
     limits: { seats: 2, contacts: 1500, activeDeals: 150, customFields: 10, whatsappTemplates: 15, aiAgents: 0, knowledgeItems: 0, aiMessagesMonthly: 200, savedReplies: 15, automations: 3, quotes: 0 },
-    features: { inboxChannels: EMAIL_CHAT, aiCopilot: true, aiAgent: false, voiceNotes: false, omnichannel: false, savedReplies: true, paymentLinks: false, booking: false, assignment: true, followUpRules: true, quotes: false, automations: false, dealCoach: false, eSign: false, instantPay: false, outboundWebhooks: false, apiKeys: false },
+    features: { inboxChannels: EMAIL_CHAT, aiCopilot: true, aiAgent: false, voiceNotes: false, omnichannel: false, savedReplies: true, paymentLinks: false, booking: false, assignment: true, followUpRules: true, quotes: false, automations: false, dealCoach: false, eSign: false, instantPay: false, outboundWebhooks: false, apiKeys: false, whatsappBroadcasts: false, adsAttribution: false, reviews: false, notetaker: false, voiceReceptionist: false, whiteLabel: false },
     highlights: ["Everything in Starter", "AI reply copilot suggestions", "Saved replies"],
     matrix: matrix(
       ["Core CRM", "Web chat widget", "Email inbox", "Manual WhatsApp drafter", "AI reply copilot", "Saved replies", "Basic follow-up rules"],
@@ -108,11 +114,11 @@ export const PLANS: Record<PlanTier, PlanDefinition> = {
     fit: "A small desk that wants one AI sales agent, qualification, and payment links.",
     recommended: false,
     limits: { seats: 3, contacts: 3000, activeDeals: 300, customFields: 15, whatsappTemplates: 25, aiAgents: 1, knowledgeItems: 25, aiMessagesMonthly: 800, savedReplies: 25, automations: 3, quotes: 40 },
-    features: { inboxChannels: EMAIL_CHAT, aiCopilot: true, aiAgent: true, voiceNotes: false, omnichannel: false, savedReplies: true, paymentLinks: true, booking: false, assignment: true, followUpRules: true, quotes: true, automations: false, dealCoach: false, eSign: false, instantPay: false, outboundWebhooks: false, apiKeys: false },
+    features: { inboxChannels: EMAIL_CHAT, aiCopilot: true, aiAgent: true, voiceNotes: false, omnichannel: false, savedReplies: true, paymentLinks: true, booking: false, assignment: true, followUpRules: true, quotes: true, automations: false, dealCoach: false, eSign: false, instantPay: false, outboundWebhooks: false, apiKeys: false, whatsappBroadcasts: false, adsAttribution: false, reviews: false, notetaker: false, voiceReceptionist: false, whiteLabel: false },
     highlights: ["Everything in Plus", "1 AI sales agent with knowledge base and qualification", "One-click quotes and payment links"],
     matrix: matrix(
       ["Core CRM", "Web chat and email inbox", "AI reply copilot", "Saved replies", "1 AI sales agent", "Knowledge base and qualification", "Payment links", "One-click quotes"],
-      ["Google Reviews requests"],
+      [],
     ),
   },
   BUSINESS_CORE: {
@@ -124,7 +130,7 @@ export const PLANS: Record<PlanTier, PlanDefinition> = {
     fit: "A growing team sharing one omnichannel inbox and a 24/7 AI agent.",
     recommended: false,
     limits: { seats: 6, contacts: 6000, activeDeals: 600, customFields: 20, whatsappTemplates: 40, aiAgents: 1, knowledgeItems: 50, aiMessagesMonthly: 2000, savedReplies: 40, automations: 5, quotes: 80 },
-    features: { inboxChannels: ALL_CHANNELS, aiCopilot: true, aiAgent: true, voiceNotes: false, omnichannel: true, savedReplies: true, paymentLinks: true, booking: true, assignment: true, followUpRules: true, quotes: true, automations: false, dealCoach: false, eSign: false, instantPay: false, outboundWebhooks: false, apiKeys: false },
+    features: { inboxChannels: ALL_CHANNELS, aiCopilot: true, aiAgent: true, voiceNotes: false, omnichannel: true, savedReplies: true, paymentLinks: true, booking: true, assignment: true, followUpRules: true, quotes: true, automations: false, dealCoach: false, eSign: false, instantPay: false, outboundWebhooks: false, apiKeys: false, whatsappBroadcasts: true, adsAttribution: false, reviews: false, notetaker: false, voiceReceptionist: false, whiteLabel: false },
     highlights: ["Full omnichannel inbox", "Round-robin assignment, SLA alerts, internal notes", "1 AI sales agent with calendar booking"],
     matrix: matrix([
       "Full omnichannel inbox",
@@ -134,6 +140,7 @@ export const PLANS: Record<PlanTier, PlanDefinition> = {
       "Internal notes",
       "1 AI sales agent",
       "Calendar booking links",
+      "WhatsApp broadcasts",
     ]),
   },
   BUSINESS_GROWTH: {
@@ -145,10 +152,10 @@ export const PLANS: Record<PlanTier, PlanDefinition> = {
     fit: "Teams that need a second AI agent and room to automate follow-up.",
     recommended: true,
     limits: { seats: 12, contacts: 15000, activeDeals: 1500, customFields: 30, whatsappTemplates: 60, aiAgents: 2, knowledgeItems: 80, aiMessagesMonthly: 4000, savedReplies: 60, automations: 20, quotes: 150 },
-    features: { inboxChannels: ALL_CHANNELS, aiCopilot: true, aiAgent: true, voiceNotes: false, omnichannel: true, savedReplies: true, paymentLinks: true, booking: true, assignment: true, followUpRules: true, quotes: true, automations: true, dealCoach: true, eSign: false, instantPay: false, outboundWebhooks: false, apiKeys: true },
+    features: { inboxChannels: ALL_CHANNELS, aiCopilot: true, aiAgent: true, voiceNotes: false, omnichannel: true, savedReplies: true, paymentLinks: true, booking: true, assignment: true, followUpRules: true, quotes: true, automations: true, dealCoach: true, eSign: false, instantPay: false, outboundWebhooks: false, apiKeys: true, whatsappBroadcasts: true, adsAttribution: false, reviews: false, notetaker: false, voiceReceptionist: false, whiteLabel: false },
     highlights: ["Everything in Core", "2 AI agents", "Visual automations and AI deal coach"],
     matrix: matrix(
-      ["Full omnichannel inbox", "2 AI agents", "Calendar booking", "Payment links", "Visual business automations", "Industry starter flows", "AI deal coach and stale-lead radar"],
+      ["Full omnichannel inbox", "2 AI agents", "Calendar booking", "Payment links", "Visual business automations", "Industry starter flows", "AI deal coach and stale-lead radar", "WhatsApp broadcasts"],
       ["Meta Lead Ads sync"],
     ),
   },
@@ -161,11 +168,11 @@ export const PLANS: Record<PlanTier, PlanDefinition> = {
     fit: "High-touch teams that need voice-note transcription and a third AI agent.",
     recommended: false,
     limits: { seats: 20, contacts: 30000, activeDeals: 3000, customFields: 40, whatsappTemplates: 80, aiAgents: 3, knowledgeItems: 120, aiMessagesMonthly: 8000, savedReplies: 80, automations: 40, quotes: 300 },
-    features: { inboxChannels: ALL_CHANNELS, aiCopilot: true, aiAgent: true, voiceNotes: true, omnichannel: true, savedReplies: true, paymentLinks: true, booking: true, assignment: true, followUpRules: true, quotes: true, automations: true, dealCoach: true, eSign: true, instantPay: true, outboundWebhooks: true, apiKeys: true },
+    features: { inboxChannels: ALL_CHANNELS, aiCopilot: true, aiAgent: true, voiceNotes: true, omnichannel: true, savedReplies: true, paymentLinks: true, booking: true, assignment: true, followUpRules: true, quotes: true, automations: true, dealCoach: true, eSign: true, instantPay: true, outboundWebhooks: true, apiKeys: true, whatsappBroadcasts: true, adsAttribution: false, reviews: true, notetaker: false, voiceReceptionist: false, whiteLabel: false },
     highlights: ["Everything in Growth", "3 AI agents", "E-sign quotes, instant pay, and outbound webhooks"],
     matrix: matrix(
-      ["Full omnichannel inbox", "3 AI agents", "WhatsApp voice-note transcription", "Calendar booking", "Payment links", "Visual business automations", "AI deal coach", "E-sign quotes and instant pay", "Outbound webhooks"],
-      ["Reputation engine"],
+      ["Full omnichannel inbox", "3 AI agents", "WhatsApp voice-note transcription", "Calendar booking", "Payment links", "Visual business automations", "AI deal coach", "E-sign quotes and instant pay", "Outbound webhooks", "Google reviews engine"],
+      [],
     ),
   },
   INDUSTRIAL_PRO: {
@@ -174,14 +181,14 @@ export const PLANS: Record<PlanTier, PlanDefinition> = {
     name: "Industrial Pro",
     shortName: "Pro",
     priceUsd: 150,
-    fit: "Agencies and high-volume desks that need five AI agents and larger caps.",
+    fit: "High-volume desks that need five AI agents and larger caps.",
     recommended: false,
     limits: { seats: 35, contacts: 60000, activeDeals: 6000, customFields: 60, whatsappTemplates: 120, aiAgents: 5, knowledgeItems: 200, aiMessagesMonthly: 15000, savedReplies: 120, automations: 80, quotes: 600 },
-    features: { inboxChannels: ALL_CHANNELS, aiCopilot: true, aiAgent: true, voiceNotes: true, omnichannel: true, savedReplies: true, paymentLinks: true, booking: true, assignment: true, followUpRules: true, quotes: true, automations: true, dealCoach: true, eSign: true, instantPay: true, outboundWebhooks: true, apiKeys: true },
+    features: { inboxChannels: ALL_CHANNELS, aiCopilot: true, aiAgent: true, voiceNotes: true, omnichannel: true, savedReplies: true, paymentLinks: true, booking: true, assignment: true, followUpRules: true, quotes: true, automations: true, dealCoach: true, eSign: true, instantPay: true, outboundWebhooks: true, apiKeys: true, whatsappBroadcasts: true, adsAttribution: true, reviews: true, notetaker: true, voiceReceptionist: false, whiteLabel: false },
     highlights: ["Everything in Business Scale", "5 AI agents", "Voice-note transcription"],
     matrix: matrix(
-      ["Full omnichannel inbox", "5 AI agents", "Voice-note transcription", "Automations, quotes, e-sign, and webhooks"],
-      ["Ads management and Meta CAPI / Google offline conversions", "Custom audience sync", "AI call and meeting notetaker"],
+      ["Full omnichannel inbox", "5 AI agents", "Voice-note transcription", "Automations, quotes, e-sign, and webhooks", "Ads management and Meta CAPI / Google offline conversions", "AI call and meeting notetaker"],
+      ["Custom audience sync"],
     ),
   },
   INDUSTRIAL_ENTERPRISE: {
@@ -193,11 +200,11 @@ export const PLANS: Record<PlanTier, PlanDefinition> = {
     fit: "Larger operations that need ten AI agents and room for every desk.",
     recommended: true,
     limits: { seats: 60, contacts: 120000, activeDeals: 12000, customFields: 80, whatsappTemplates: 200, aiAgents: 10, knowledgeItems: 400, aiMessagesMonthly: 30000, savedReplies: 200, automations: 150, quotes: 1200 },
-    features: { inboxChannels: ALL_CHANNELS, aiCopilot: true, aiAgent: true, voiceNotes: true, omnichannel: true, savedReplies: true, paymentLinks: true, booking: true, assignment: true, followUpRules: true, quotes: true, automations: true, dealCoach: true, eSign: true, instantPay: true, outboundWebhooks: true, apiKeys: true },
+    features: { inboxChannels: ALL_CHANNELS, aiCopilot: true, aiAgent: true, voiceNotes: true, omnichannel: true, savedReplies: true, paymentLinks: true, booking: true, assignment: true, followUpRules: true, quotes: true, automations: true, dealCoach: true, eSign: true, instantPay: true, outboundWebhooks: true, apiKeys: true, whatsappBroadcasts: true, adsAttribution: true, reviews: true, notetaker: true, voiceReceptionist: true, whiteLabel: false },
     highlights: ["Everything in Industrial Pro", "10 AI agents", "Higher monthly AI allowance"],
     matrix: matrix(
-      ["Full omnichannel inbox", "10 AI agents", "Voice-note transcription", "Automations, quotes, e-sign, and webhooks"],
-      ["AI voice receptionist and missed-call text-back", "Priority webhooks and API", "Custom SLA and analytics"],
+      ["Full omnichannel inbox", "10 AI agents", "Voice-note transcription", "Automations, quotes, e-sign, and webhooks", "AI voice receptionist and missed-call text-back"],
+      ["Priority webhooks and API", "Custom SLA and analytics"],
     ),
   },
   INDUSTRIAL_ULTIMATE: {
@@ -206,7 +213,7 @@ export const PLANS: Record<PlanTier, PlanDefinition> = {
     name: "Industrial Ultimate",
     shortName: "Ultimate",
     priceUsd: 230,
-    fit: "Agencies that want unlimited workspace capacity and every AI CRM SPACE feature.",
+    fit: "Teams that want unlimited workspace capacity and every AI CRM SPACE feature.",
     recommended: false,
     limits: {
       seats: UNLIMITED,
@@ -221,11 +228,11 @@ export const PLANS: Record<PlanTier, PlanDefinition> = {
       automations: UNLIMITED,
       quotes: UNLIMITED,
     },
-    features: { inboxChannels: ALL_CHANNELS, aiCopilot: true, aiAgent: true, voiceNotes: true, omnichannel: true, savedReplies: true, paymentLinks: true, booking: true, assignment: true, followUpRules: true, quotes: true, automations: true, dealCoach: true, eSign: true, instantPay: true, outboundWebhooks: true, apiKeys: true },
+    features: { inboxChannels: ALL_CHANNELS, aiCopilot: true, aiAgent: true, voiceNotes: true, omnichannel: true, savedReplies: true, paymentLinks: true, booking: true, assignment: true, followUpRules: true, quotes: true, automations: true, dealCoach: true, eSign: true, instantPay: true, outboundWebhooks: true, apiKeys: true, whatsappBroadcasts: true, adsAttribution: true, reviews: true, notetaker: true, voiceReceptionist: true, whiteLabel: true },
     highlights: ["Unlimited seats, contacts, deals, fields, and templates", "Unlimited AI agents", "Full access to every feature"],
     matrix: matrix(
-      ["Full omnichannel inbox", "Unlimited AI agents", "Voice-note transcription", "Every Phase 2A and 2B feature"],
-      ["White-label agency mode", "Custom domain and branding", "Client sub-accounts"],
+      ["Full omnichannel inbox", "Unlimited AI agents", "Voice-note transcription", "Every Phase 2A and 2B feature", "White-label branding"],
+      ["Custom domain", "Client sub-accounts"],
     ),
   },
 };
@@ -233,7 +240,7 @@ export const PLANS: Record<PlanTier, PlanDefinition> = {
 export const PLAN_CATEGORY_META: Record<PlanCategory, { label: string; blurb: string }> = {
   PERSONAL: { label: "Personal", blurb: "Solo and freelancers" },
   BUSINESS: { label: "Business", blurb: "Growing teams" },
-  INDUSTRIAL: { label: "Industrial", blurb: "High-volume and agencies" },
+  INDUSTRIAL: { label: "Industrial", blurb: "High-volume teams" },
 };
 
 const LEGACY_TIERS: Record<string, PlanTier> = {

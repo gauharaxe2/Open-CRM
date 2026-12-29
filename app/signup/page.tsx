@@ -73,7 +73,7 @@ export default function SignupPage() {
       <header className="bg-black text-white">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-5">
           <Link href="/" className="inline-flex items-center gap-3 text-white">
-            <BrandLogo size={96} />
+            <BrandLogo size={140} />
             <span>
               <span className="block text-sm font-semibold leading-tight">AI CRM SPACE</span>
               <span className="block text-xs text-slate-400">by Axe&apos;s Era Enterprises</span>

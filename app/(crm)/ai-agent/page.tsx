@@ -39,11 +39,12 @@ export default function AiAgentPage() {
   const admin = can(role, "workspace");
   const { data, error, loading, reload } = useLoad<Payload>("/api/ai-agent");
   const [message, setMessage] = useState("");
+  const [selectedId, setSelectedId] = useState("");
 
   if (loading) return <Loading label="Loading AI agent" />;
   if (error || !data) return <ErrorNote message={error || "Could not load"} />;
 
-  const agent = data.agents[0];
+  const agent = data.agents.find((item) => item.id === selectedId) ?? data.agents[0];
 
   return (
     <div>
@@ -77,8 +78,40 @@ export default function AiAgentPage() {
                 Create AI agent
               </Button>
             ) : null}
+            {data.agents.length > 0 ? (
+              <ul className="mt-4 space-y-2">
+                {data.agents.map((item) => (
+                  <li key={item.id} className="flex items-center justify-between gap-2 rounded-xl bg-[var(--raised)] px-3 py-2 text-sm">
+                    <button className="text-left font-semibold" onClick={() => setSelectedId(item.id)}>
+                      {item.name}
+                      <span className="ml-2 text-xs font-normal text-[var(--muted)]">{item.enabled ? "Live" : "Paused"}</span>
+                    </button>
+                    {admin ? (
+                      <button
+                        className="text-xs font-semibold text-[#9f1239]"
+                        onClick={() => {
+                          if (!window.confirm(`Delete ${item.name}?`)) return;
+                          void api(`/api/ai-agent/agents/${item.id}`, { method: "DELETE" })
+                            .then(() => {
+                              setSelectedId("");
+                              setMessage("AI agent deleted.");
+                              return reload();
+                            })
+                            .catch((err: unknown) => setMessage(err instanceof Error ? err.message : "Could not delete the agent"));
+                        }}
+                      >
+                        Delete
+                      </button>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 text-sm text-[var(--muted)]">No AI agent has been created yet.</p>
+            )}
             {agent ? (
               <form
+                key={agent.id}
                 className="mt-4 space-y-3"
                 onSubmit={(event) => {
                   event.preventDefault();

@@ -74,6 +74,17 @@ export async function listQuotes(workspaceId: string) {
   });
 }
 
+export async function deleteQuote(workspaceId: string, role: Role, id: string) {
+  if (!can(role, "delete")) throw new HttpError(403, "You cannot delete quotes");
+  return updateDb((db) => {
+    const quote = db.quotes.find((item) => item.id === id && item.workspaceId === workspaceId);
+    if (!quote) throw new HttpError(404, "Quote not found");
+    db.quotes = db.quotes.filter((item) => item.id !== id);
+    logActivity(db, workspaceId, `${quote.title} was deleted.`);
+    return { ok: true };
+  });
+}
+
 export async function createQuote(
   workspaceId: string,
   role: Role,

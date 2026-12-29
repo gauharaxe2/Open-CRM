@@ -1,6 +1,7 @@
 import { logActivity } from "./activity";
 import { decideAgentReply, suggestCopilotReply, transcribeAudio } from "./ai-runtime";
 import { downloadWhatsAppMedia, sendMetaText, sendWhatsAppText, type InboundPayload } from "./channels";
+import { openSecret, sealSecret, secretIsSet } from "./secrets";
 import { HttpError } from "./errors";
 import { assertAiAgentAllowed, assertChannelAllowed, channelLabel, monthKey, openaiConfigured } from "./features";
 import { newId, nowIso } from "./ids";
@@ -101,6 +102,8 @@ function defaultChannel(workspaceId: string, channel: InboxChannel): ChannelConf
     enabled: channel === "email" || channel === "webchat",
     displayName: channelLabel(channel),
     phoneNumberId: "",
+    wabaId: "",
+    businessPhone: "",
     accessToken: "",
     verifyToken: "",
     pageId: "",
@@ -127,13 +130,21 @@ function maskSecret(value: string) {
 }
 
 function publicChannel(config: ChannelConfig) {
+  const accessToken = openSecret(config.accessToken);
+  const pageAccessToken = openSecret(config.pageAccessToken);
   return {
     ...config,
-    accessToken: maskSecret(config.accessToken),
-    pageAccessToken: maskSecret(config.pageAccessToken),
-    accessTokenSet: Boolean(config.accessToken),
-    pageAccessTokenSet: Boolean(config.pageAccessToken),
+    wabaId: config.wabaId || "",
+    businessPhone: config.businessPhone || "",
+    accessToken: maskSecret(accessToken),
+    pageAccessToken: maskSecret(pageAccessToken),
+    accessTokenSet: secretIsSet(config.accessToken),
+    pageAccessTokenSet: secretIsSet(config.pageAccessToken),
   };
+}
+
+export function channelAccessToken(config: ChannelConfig | undefined) {
+  return openSecret(config?.accessToken || "");
 }
 
 function bumpAiUsage(db: Database, workspace: Workspace) {
@@ -235,6 +246,7 @@ function createInboundContact(
     source: channelLabel(input.channel),
     tags: ["inbox"],
     assigneeId: null,
+    whatsappOptIn: input.channel === "whatsapp",
     custom: input.visitorId ? { visitorId: input.visitorId } : {},
     createdAt: stamp,
     updatedAt: stamp,
@@ -270,8 +282,8 @@ function ensureDeal(db: Database, workspace: Workspace, contact: Contact) {
   return deal;
 }
 
-function addMessage(db: Database, message: InboxMessage) {
-  db.inboxMessages.push(message);
+function addMessage(db: Database, message: Omit<InboxMessage, "deliveryStatus"> & { deliveryStatus?: InboxMessage["deliveryStatus"] }) {
+  db.inboxMessages.push({ ...message, deliveryStatus: message.deliveryStatus ?? (message.direction === "outbound" ? "queued" : null) });
   if (db.inboxMessages.length > 20000) db.inboxMessages = db.inboxMessages.slice(-18000);
   return message;
 }
@@ -285,13 +297,14 @@ async function deliverOutbound(db: Database, conversation: Conversation, body: s
   const contact = db.contacts.find((item) => item.id === conversation.contactId);
   try {
     if (conversation.channel === "whatsapp") {
-      const phoneNumberId = config?.phoneNumberId || process.env.WHATSAPP_PHONE_NUMBER_ID || "";
-      const accessToken = config?.accessToken || process.env.WHATSAPP_ACCESS_TOKEN || "";
+      const phoneNumberId = config?.phoneNumberId || "";
+      const accessToken = channelAccessToken(config);
       if (phoneNumberId && accessToken && contact?.phone) {
+        if (contact.whatsappOptIn === false) return;
         await sendWhatsAppText({ phoneNumberId, accessToken, to: contact.phone, body });
       }
     } else if (conversation.channel === "messenger" || conversation.channel === "instagram") {
-      const token = config?.pageAccessToken || "";
+      const token = openSecret(config?.pageAccessToken || "");
       if (token && conversation.externalThreadId) {
         await sendMetaText({ pageAccessToken: token, recipientId: conversation.externalThreadId, body });
       }
@@ -457,10 +470,16 @@ export async function ingestInbound(input: {
     const settings = ensureSettings(db, workspace.id);
     ensureChannels(db, workspace.id);
     if (input.externalMessageId && db.inboxMessages.some((item) => item.externalId === input.externalMessageId)) {
-      return { duplicate: true as const, conversationId: "", messageId: "", runAgent: false, text: "" };
+      return { duplicate: true as const, conversationId: "", messageId: "", runAgent: false, text: "", createdLead: false, contactId: "" };
     }
     let contact = findContact(db, workspace.id, input);
+    const createdLead = !contact;
     if (!contact) contact = createInboundContact(db, workspace, { name: input.name, phone: input.phone || "", email: input.email || "", channel: input.channel, visitorId: input.visitorId });
+    if (input.channel === "whatsapp") {
+      const normalized = input.body.trim().toLowerCase();
+      if (["stop", "unsubscribe", "opt out", "optout", "بند"].includes(normalized)) contact.whatsappOptIn = false;
+      else if (contact.whatsappOptIn !== false) contact.whatsappOptIn = true;
+    }
     const deal = ensureDeal(db, workspace, contact);
     const threadId = input.externalThreadId || input.visitorId || contact.id;
     let conversation = db.conversations.find(
@@ -537,7 +556,7 @@ export async function ingestInbound(input: {
     conversation.lastMessageAt = stamp;
     conversation.lastPreview = body.slice(0, 140);
     conversation.updatedAt = stamp;
-    return { duplicate: false as const, conversationId: conversation.id, messageId: message.id, runAgent: true, text: body };
+    return { duplicate: false as const, conversationId: conversation.id, messageId: message.id, runAgent: true, text: body, createdLead, contactId: contact.id };
   });
 
   if (!created.duplicate && created.runAgent) {
@@ -555,6 +574,28 @@ export async function ingestInbound(input: {
         dealId: thread?.dealId,
         message: created.text,
       });
+      if (input.channel === "whatsapp") {
+        await emitAutomation(input.workspaceId, "whatsapp.message_received", {
+          conversationId: created.conversationId,
+          contactId: created.contactId,
+          dealId: thread?.dealId,
+          message: created.text,
+        });
+        await emitAutomation(input.workspaceId, "whatsapp.keyword", {
+          conversationId: created.conversationId,
+          contactId: created.contactId,
+          dealId: thread?.dealId,
+          message: created.text,
+        });
+        if (created.createdLead) {
+          await emitAutomation(input.workspaceId, "whatsapp.lead_created", {
+            conversationId: created.conversationId,
+            contactId: created.contactId,
+            dealId: thread?.dealId,
+            message: created.text,
+          });
+        }
+      }
     } catch (error) {
       console.error(error);
     }
@@ -569,34 +610,33 @@ export async function ingestChannelPayloads(payloads: InboundPayload[]) {
       const configs = db.channelConfigs;
       if (payload.workspaceHint.phoneNumberId) {
         const match = configs.find((item) => item.channel === "whatsapp" && item.phoneNumberId === payload.workspaceHint.phoneNumberId);
-        if (match) return match.workspaceId;
-        if (process.env.WHATSAPP_PHONE_NUMBER_ID === payload.workspaceHint.phoneNumberId) {
-          return db.workspaces[0]?.id ?? null;
-        }
+        return match?.workspaceId ?? null;
       }
       if (payload.workspaceHint.pageId) {
         const match = configs.find((item) => item.pageId === payload.workspaceHint.pageId || item.instagramAccountId === payload.workspaceHint.instagramAccountId);
-        if (match) return match.workspaceId;
+        return match?.workspaceId ?? null;
       }
-      const enabled = configs.find((item) => item.channel === payload.channel && item.enabled);
-      return enabled?.workspaceId ?? db.workspaces[0]?.id ?? null;
+      return null;
     });
     if (!workspaceId) continue;
     let audioBytes: ArrayBuffer | undefined;
     let audioMime: string | undefined;
     let audioUrl = payload.audioUrl;
-    if (payload.audioId) {
+    if (payload.audioId || payload.mediaId) {
       const token = await viewDb((db) => {
         const config = db.channelConfigs.find((item) => item.workspaceId === workspaceId && item.channel === "whatsapp");
-        return config?.accessToken || process.env.WHATSAPP_ACCESS_TOKEN || "";
+        return channelAccessToken(config);
       });
-      if (token) {
+      if (token && payload.audioId) {
         const media = await downloadWhatsAppMedia(payload.audioId, token);
         if (media) {
           audioBytes = media.bytes;
           audioMime = media.mimeType;
           audioUrl = media.url;
         }
+      } else if (token && payload.mediaId) {
+        const media = await downloadWhatsAppMedia(payload.mediaId, token);
+        if (media) audioUrl = media.url;
       }
     }
     results.push(
@@ -667,7 +707,9 @@ export async function listInbox(
       widget: widgetSnippets(workspace.slug),
       diagnostics: {
         openaiConfigured: openaiConfigured(),
-        whatsappConfigured: Boolean(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID),
+        whatsappConfigured: db.channelConfigs.some(
+          (item) => item.workspaceId === workspaceId && item.channel === "whatsapp" && item.phoneNumberId && secretIsSet(item.accessToken),
+        ),
       },
     };
   });
@@ -881,18 +923,19 @@ export async function saveChannelConfig(
 ) {
   if (!can(role, "workspace")) throw new HttpError(403, "Only an admin can edit channel settings");
   return updateDb((db) => {
-    const workspace = requireWorkspace(db, workspaceId);
-    assertChannelAllowed(workspace, channel);
+    requireWorkspace(db, workspaceId);
     ensureChannels(db, workspaceId);
     const config = db.channelConfigs.find((item) => item.workspaceId === workspaceId && item.channel === channel);
     if (!config) throw new HttpError(404, "Channel not found");
     if (patch.enabled !== undefined) config.enabled = patch.enabled;
     if (patch.displayName) config.displayName = patch.displayName.slice(0, 80);
     if (patch.phoneNumberId !== undefined) config.phoneNumberId = patch.phoneNumberId.slice(0, 80);
-    if (patch.accessToken) config.accessToken = patch.accessToken.slice(0, 400);
+    if (patch.wabaId !== undefined) config.wabaId = patch.wabaId.slice(0, 80);
+    if (patch.businessPhone !== undefined) config.businessPhone = patch.businessPhone.slice(0, 40);
+    if (patch.accessToken) config.accessToken = sealSecret(patch.accessToken.slice(0, 800));
     if (patch.verifyToken !== undefined) config.verifyToken = patch.verifyToken.slice(0, 120);
     if (patch.pageId !== undefined) config.pageId = patch.pageId.slice(0, 80);
-    if (patch.pageAccessToken) config.pageAccessToken = patch.pageAccessToken.slice(0, 400);
+    if (patch.pageAccessToken) config.pageAccessToken = sealSecret(patch.pageAccessToken.slice(0, 800));
     if (patch.instagramAccountId !== undefined) config.instagramAccountId = patch.instagramAccountId.slice(0, 80);
     if (patch.inboundAddress !== undefined) config.inboundAddress = patch.inboundAddress.slice(0, 160);
     config.updatedAt = nowIso();

@@ -7,7 +7,7 @@ import {
   sealPending,
 } from "@/lib/google-auth";
 import { COOKIE_NAME, createToken } from "@/lib/session-token";
-import { findGoogleAccount, linkGoogleAccount } from "@/lib/store";
+import { acceptGoogleInvite, findGoogleAccount, linkGoogleAccount } from "@/lib/store";
 
 function cookieSecure(req: NextRequest) {
   const forwarded = req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
@@ -36,9 +36,18 @@ export async function GET(req: NextRequest) {
     const secure = cookieSecure(req);
     if (existing) {
       const linked = existing.googleSub === profile.sub ? existing : await linkGoogleAccount(profile.email, profile.sub, profile.name);
-      const token = await createToken({ uid: linked.user.id, wid: linked.workspaceId, sa: linked.user.isSuperAdmin });
-      const redirect = linked.user.isSuperAdmin && !linked.workspaceId ? "/admin" : next || "/dashboard";
+      const joined = linked.workspaceId ? linked : (await acceptGoogleInvite(profile.email, profile.sub, profile.name)) ?? linked;
+      const token = await createToken({ uid: joined.user.id, wid: joined.workspaceId, sa: joined.user.isSuperAdmin });
+      const redirect = joined.user.isSuperAdmin && !joined.workspaceId ? "/admin" : next || "/dashboard";
       const response = NextResponse.redirect(new URL(redirect, origin));
+      response.cookies.set(COOKIE_NAME, token, { httpOnly: true, sameSite: "lax", secure, path: "/", maxAge: 60 * 60 * 24 * 14 });
+      response.cookies.set(GOOGLE_STATE_COOKIE, "", { httpOnly: true, sameSite: "lax", secure, path: "/", maxAge: 0 });
+      return response;
+    }
+    const invited = await acceptGoogleInvite(profile.email, profile.sub, profile.name);
+    if (invited) {
+      const token = await createToken({ uid: invited.user.id, wid: invited.workspaceId, sa: false });
+      const response = NextResponse.redirect(new URL(next || "/dashboard", origin));
       response.cookies.set(COOKIE_NAME, token, { httpOnly: true, sameSite: "lax", secure, path: "/", maxAge: 60 * 60 * 24 * 14 });
       response.cookies.set(GOOGLE_STATE_COOKIE, "", { httpOnly: true, sameSite: "lax", secure, path: "/", maxAge: 0 });
       return response;

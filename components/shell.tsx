@@ -16,10 +16,12 @@ const NAV = [
   { href: "/ai-agent", label: "AI Agent" },
   { href: "/automations", label: "Automations" },
   { href: "/quotes", label: "Quotes" },
+  { href: "/leads", label: "Leads" },
   { href: "/contacts", label: "Contacts" },
   { href: "/pipeline", label: "Pipeline" },
   { href: "/tasks", label: "Tasks" },
   { href: "/whatsapp", label: "WhatsApp" },
+  { href: "/growth", label: "Growth" },
   { href: "/team", label: "Team" },
   { href: "/settings", label: "Settings" },
 ];
@@ -66,7 +68,7 @@ export function Shell({ session, children }: { session: ClientSession; children:
     <div className="flex h-full flex-col">
       <div className="border-b border-white/10 px-4 py-5">
         <Link href="/dashboard" onClick={() => setOpen(false)} className="flex items-center gap-3">
-          <BrandLogo size={88} />
+          <BrandLogo size={140} />
           <span>
             <span className="block text-sm font-semibold leading-tight text-white">AI CRM SPACE</span>
             <span className="block text-[11px] leading-snug text-[#e11d2e]">by Axe&apos;s Era Enterprises</span>

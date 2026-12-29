@@ -122,6 +122,19 @@ function userName(db: Database, id: string | null) {
   return db.users.find((user) => user.id === id)?.name ?? "";
 }
 
+function lastDays(timeZone: string, count: number) {
+  const days: string[] = [];
+  const today = todayKey(timeZone);
+  const [year, month, day] = today.split("-").map(Number);
+  const cursor = new Date(Date.UTC(year, month - 1, day));
+  for (let i = count - 1; i >= 0; i -= 1) {
+    const point = new Date(cursor);
+    point.setUTCDate(cursor.getUTCDate() - i);
+    days.push(point.toISOString().slice(0, 10));
+  }
+  return days;
+}
+
 function stagesOf(db: Database, workspaceId: string) {
   return db.stages.filter((stage) => stage.workspaceId === workspaceId).sort((a, b) => a.order - b.order);
 }
@@ -131,8 +144,9 @@ function fieldsOf(db: Database, workspaceId: string) {
 }
 
 function membersOf(db: Database, workspaceId: string) {
+  const userIds = new Set(db.users.map((user) => user.id));
   return db.memberships
-    .filter((member) => member.workspaceId === workspaceId)
+    .filter((member) => member.workspaceId === workspaceId && userIds.has(member.userId))
     .map((member) => ({
       id: member.id,
       userId: member.userId,
@@ -249,6 +263,55 @@ export async function signup(input: {
   });
 }
 
+export async function acceptGoogleInvite(email: string, googleSub: string, name: string) {
+  return updateDb((db) => {
+    const invite = db.invites.find((item) => item.email === email && !item.acceptedAt && item.expiresAt >= nowIso());
+    if (!invite) return null;
+    const workspace = requireWorkspace(db, invite.workspaceId);
+    assertWritable(workspace);
+    let user = db.users.find((item) => item.googleSub === googleSub || item.email === email);
+    if (user?.isSuperAdmin) throw new HttpError(400, "That email belongs to the platform admin");
+    if (user?.googleSub && user.googleSub !== googleSub) {
+      throw new HttpError(409, "That email is already linked to a different Google account");
+    }
+    const membership = user ? db.memberships.find((item) => item.userId === user!.id) : undefined;
+    if (membership && membership.workspaceId !== invite.workspaceId) {
+      throw new HttpError(409, "That email already belongs to another workspace");
+    }
+    if (!user) {
+      user = {
+        id: newId(),
+        email,
+        name: name || email.split("@")[0] || "Teammate",
+        passwordHash: "",
+        googleSub,
+        isSuperAdmin: false,
+        createdAt: nowIso(),
+      };
+      db.users.push(user);
+    } else {
+      user.googleSub = googleSub;
+      if (!user.name && name) user.name = name;
+    }
+    if (!membership) {
+      db.memberships.push({ id: newId(), workspaceId: invite.workspaceId, userId: user.id, role: invite.role, createdAt: nowIso() });
+    }
+    invite.acceptedAt = nowIso();
+    logActivity(db, invite.workspaceId, `${user.name} joined with Google as ${invite.role.toLowerCase()}.`);
+    return { user: publicUser(user), workspaceId: invite.workspaceId };
+  });
+}
+
+export async function cancelInvite(workspaceId: string, role: Role, inviteId: string) {
+  if (!can(role, "team")) throw new HttpError(403, "Only an admin can cancel an invite");
+  return updateDb((db) => {
+    const invite = db.invites.find((item) => item.id === inviteId && item.workspaceId === workspaceId && !item.acceptedAt);
+    if (!invite) throw new HttpError(404, "Invite not found");
+    db.invites = db.invites.filter((item) => item.id !== inviteId);
+    return { ok: true };
+  });
+}
+
 export async function findGoogleAccount(email: string, googleSub: string) {
   return viewDb((db) => {
     const user = db.users.find((item) => item.googleSub === googleSub || item.email === email) ?? null;
@@ -355,6 +418,10 @@ export async function dashboard(workspaceId: string) {
         .filter((item) => item.workspaceId === workspaceId)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
         .slice(0, 12),
+      trend: lastDays(workspace.timezone, 14).map((day) => {
+        const rows = deals.filter((deal) => dayKey(deal.createdAt, workspace.timezone) === day);
+        return { day, deals: rows.length, value: rows.reduce((sum, deal) => sum + deal.amount, 0) };
+      }),
       coachEnabled: PLANS[workspace.planTier].features.dealCoach,
     };
   });
@@ -504,6 +571,7 @@ export async function createContact(
       source: input.source,
       tags: input.tags,
       assigneeId: input.assigneeId,
+      whatsappOptIn: false,
       custom: customFrom(fieldsOf(db, workspaceId), input.custom),
       createdAt: stamp,
       updatedAt: stamp,
@@ -570,6 +638,7 @@ export async function deleteContact(workspaceId: string, role: Role, id: string)
     );
     db.inboxMessages = db.inboxMessages.filter((item) => !conversationIds.has(item.conversationId));
     db.conversations = db.conversations.filter((item) => !conversationIds.has(item.id));
+    db.quotes = db.quotes.filter((quote) => !(quote.workspaceId === workspaceId && (quote.contactId === id || (quote.dealId && dealIds.has(quote.dealId)))));
     db.contacts = db.contacts.filter((item) => item.id !== id);
     logActivity(db, workspaceId, `${contact.name} was removed, along with linked deals.`);
     return { ok: true };
@@ -660,6 +729,7 @@ export async function importContacts(workspaceId: string, role: Role, csvText: s
         source: sourceIndex >= 0 ? (row[sourceIndex] || "").trim().slice(0, 80) : "CSV import",
         tags,
         assigneeId,
+        whatsappOptIn: false,
         custom,
         createdAt: stamp,
         updatedAt: stamp,
@@ -978,7 +1048,18 @@ export async function createTemplate(
     const workspace = requireWorkspace(db, workspaceId);
     assertWritable(workspace);
     assertPlanLimit(db, workspace, "whatsappTemplates");
-    const template = { id: newId(), workspaceId, name: input.name, body: input.body, language: input.language, createdAt: nowIso() };
+    const template = {
+      id: newId(),
+      workspaceId,
+      name: input.name,
+      body: input.body,
+      language: input.language,
+      metaName: "",
+      metaLanguage: input.language === "ur" ? "ur" : "en",
+      metaStatus: "LOCAL",
+      category: "UTILITY",
+      createdAt: nowIso(),
+    };
     db.templates.push(template);
     return template;
   });
@@ -1035,7 +1116,12 @@ export async function draftContext(workspaceId: string, contactId: string, dealI
 }
 
 export async function listTeam(workspaceId: string) {
-  return viewDb((db) => ({ members: membersOf(db, workspaceId), invites: db.invites.filter((invite) => invite.workspaceId === workspaceId && !invite.acceptedAt) }));
+  return viewDb((db) => ({
+    members: membersOf(db, workspaceId),
+    invites: db.invites
+      .filter((invite) => invite.workspaceId === workspaceId && !invite.acceptedAt)
+      .map((invite) => ({ id: invite.id, email: invite.email, role: invite.role, expiresAt: invite.expiresAt })),
+  }));
 }
 
 export async function addMember(
@@ -1096,7 +1182,11 @@ export async function removeMember(workspaceId: string, actorRole: Role, members
       const owners = db.memberships.filter((item) => item.workspaceId === workspaceId && item.role === "OWNER");
       if (owners.length <= 1) throw new HttpError(400, "The workspace needs at least one owner");
     }
+    const removedEmail = db.users.find((user) => user.id === member.userId)?.email;
     db.memberships = db.memberships.filter((item) => item.id !== membershipId);
+    if (removedEmail) {
+      db.invites = db.invites.filter((invite) => !(invite.workspaceId === workspaceId && invite.email === removedEmail && !invite.acceptedAt));
+    }
     logActivity(db, workspaceId, `${userName(db, member.userId)} was removed from the workspace.`);
     return { ok: true };
   });
@@ -1109,6 +1199,13 @@ export async function createInvite(workspaceId: string, role: Role, email: strin
     const workspace = requireWorkspace(db, workspaceId);
     assertWritable(workspace);
     assertPlanLimit(db, workspace, "seats");
+    if (db.invites.some((item) => item.workspaceId === workspaceId && item.email === email && !item.acceptedAt && item.expiresAt >= nowIso())) {
+      throw new HttpError(409, "That email already has a Google invite");
+    }
+    const memberUser = db.users.find((item) => item.email === email);
+    if (memberUser && db.memberships.some((item) => item.workspaceId === workspaceId && item.userId === memberUser.id)) {
+      throw new HttpError(409, "That person is already on this workspace");
+    }
     const invite = {
       id: newId(),
       workspaceId,
@@ -1329,7 +1426,7 @@ export async function adminOverview() {
           ownerEmail: owner?.email ?? "",
           contacts: db.contacts.filter((contact) => contact.workspaceId === workspace.id).length,
           deals: db.deals.filter((deal) => deal.workspaceId === workspace.id).length,
-          members: db.memberships.filter((member) => member.workspaceId === workspace.id).length,
+          members: db.memberships.filter((member) => member.workspaceId === workspace.id && db.users.some((user) => user.id === member.userId)).length,
         };
       })
       .sort((a, b) => a.name.localeCompare(b.name)),

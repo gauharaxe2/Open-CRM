@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { api, downloadCsv } from "@/lib/client";
 import { CONTACT_STATUSES, type ContactStatus } from "@/lib/types";
+import { useSession } from "@/components/session";
 import { useLoad } from "@/components/use-load";
 import { Badge, Button, ErrorNote, Field, Modal, PageHeader, Select, TextInput } from "@/components/ui";
+import { can } from "@/lib/permissions";
 
 type Member = { userId: string; name: string; email: string };
 type FieldDef = { key: string; label: string; type: "text" | "number" };
@@ -30,6 +32,7 @@ const tone: Record<string, "slate" | "sky" | "green" | "rose"> = {
 };
 
 export default function ContactsPage() {
+  const { role } = useSession();
   const [q, setQ] = useState("");
   const [debounced, setDebounced] = useState("");
   const [status, setStatus] = useState("");
@@ -156,12 +159,13 @@ export default function ContactsPage() {
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3">Source</th>
               <th className="px-4 py-3">Assignee</th>
+              <th className="px-4 py-3"> </th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
-                <td className="px-4 py-6 text-[var(--muted)]" colSpan={5}>
+                <td className="px-4 py-6 text-[var(--muted)]" colSpan={6}>
                   Loading contacts…
                 </td>
               </tr>
@@ -180,11 +184,26 @@ export default function ContactsPage() {
                   </td>
                   <td className="px-4 py-3">{contact.source || "—"}</td>
                   <td className="px-4 py-3">{contact.assigneeName || "Unassigned"}</td>
+                  <td className="px-4 py-3">
+                    {can(role, "delete") ? (
+                      <button
+                        className="text-sm font-semibold text-[#9f1239]"
+                        onClick={() => {
+                          if (!window.confirm(`Delete ${contact.name}?`)) return;
+                          void api(`/api/contacts/${contact.id}`, { method: "DELETE" })
+                            .then(() => reload())
+                            .catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not delete"));
+                        }}
+                      >
+                        Delete
+                      </button>
+                    ) : null}
+                  </td>
                 </tr>
               ))
             ) : (
               <tr>
-                <td className="px-4 py-6 text-[var(--muted)]" colSpan={5}>
+                <td className="px-4 py-6 text-[var(--muted)]" colSpan={6}>
                   No contacts match these filters.
                 </td>
               </tr>

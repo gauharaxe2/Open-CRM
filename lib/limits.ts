@@ -24,7 +24,8 @@ export function workspaceUsage(db: Database, workspaceId: string): UsageSnapshot
   const openStageIds = new Set(
     db.stages.filter((stage) => stage.workspaceId === workspaceId && stage.kind === "OPEN").map((stage) => stage.id),
   );
-  const members = db.memberships.filter((member) => member.workspaceId === workspaceId).length;
+  const userIds = new Set(db.users.map((user) => user.id));
+  const members = db.memberships.filter((member) => member.workspaceId === workspaceId && userIds.has(member.userId)).length;
   const pendingInvites = db.invites.filter(
     (invite) => invite.workspaceId === workspaceId && !invite.acceptedAt && invite.expiresAt >= new Date().toISOString(),
   ).length;

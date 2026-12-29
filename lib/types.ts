@@ -23,7 +23,8 @@ export const FIELD_TYPES = ["text", "number"] as const;
 export const INBOX_CHANNELS = ["whatsapp", "instagram", "messenger", "email", "webchat"] as const;
 export const CONVERSATION_STATUSES = ["open", "pending", "resolved"] as const;
 export const MESSAGE_DIRECTIONS = ["inbound", "outbound", "internal"] as const;
-export const MESSAGE_KINDS = ["text", "note", "audio", "system", "booking", "payment"] as const;
+export const MESSAGE_KINDS = ["text", "note", "audio", "media", "system", "booking", "payment"] as const;
+export const DELIVERY_STATUSES = ["queued", "sent", "delivered", "read", "failed"] as const;
 export const KNOWLEDGE_KINDS = ["faq", "catalog", "pricing", "document", "url"] as const;
 export const ASSIGN_MODES = ["round_robin", "least_busy"] as const;
 export const AGENT_LANGUAGE_MODES = ["en", "ur", "roman", "auto"] as const;
@@ -33,6 +34,9 @@ export const AUTOMATION_TRIGGERS = [
   "deal.stage_changed",
   "deal.won",
   "inbox.message_received",
+  "whatsapp.message_received",
+  "whatsapp.keyword",
+  "whatsapp.lead_created",
   "quote.signed",
   "quote.paid",
   "lead.stale",
@@ -67,6 +71,7 @@ export type InboxChannel = (typeof INBOX_CHANNELS)[number];
 export type ConversationStatus = (typeof CONVERSATION_STATUSES)[number];
 export type MessageDirection = (typeof MESSAGE_DIRECTIONS)[number];
 export type MessageKind = (typeof MESSAGE_KINDS)[number];
+export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number];
 export type KnowledgeKind = (typeof KNOWLEDGE_KINDS)[number];
 export type AssignMode = (typeof ASSIGN_MODES)[number];
 export type AgentLanguageMode = (typeof AGENT_LANGUAGE_MODES)[number];
@@ -170,6 +175,7 @@ export type Contact = {
   source: string;
   tags: string[];
   assigneeId: string | null;
+  whatsappOptIn: boolean;
   custom: Record<string, string>;
   createdAt: string;
   updatedAt: string;
@@ -216,6 +222,10 @@ export type WhatsTemplate = {
   name: string;
   body: string;
   language: TemplateLanguage;
+  metaName: string;
+  metaLanguage: string;
+  metaStatus: string;
+  category: string;
   createdAt: string;
 };
 
@@ -273,6 +283,8 @@ export type ChannelConfig = {
   enabled: boolean;
   displayName: string;
   phoneNumberId: string;
+  wabaId: string;
+  businessPhone: string;
   accessToken: string;
   verifyToken: string;
   pageId: string;
@@ -325,6 +337,7 @@ export type InboxMessage = {
   transcript: string | null;
   summary: string | null;
   externalId: string | null;
+  deliveryStatus: DeliveryStatus | null;
   createdAt: string;
 };
 
@@ -484,6 +497,81 @@ export type CoachSettings = {
   updatedAt: string;
 };
 
+export type WhatsAppBroadcast = {
+  id: string;
+  workspaceId: string;
+  name: string;
+  tag: string;
+  templateId: string;
+  body: string;
+  status: "draft" | "sent" | "partial" | "failed";
+  sent: number;
+  skipped: number;
+  failed: number;
+  createdAt: string;
+};
+
+export type GrowthSettings = {
+  id: string;
+  workspaceId: string;
+  metaPixelId: string;
+  metaAccessToken: string;
+  googleCustomerId: string;
+  googleConversionAction: string;
+  googleAccessToken: string;
+  reviewUrl: string;
+  reviewMessage: string;
+  missedCallText: string;
+  voiceNumber: string;
+  whiteLabelName: string;
+  whiteLabelHidePoweredBy: boolean;
+  updatedAt: string;
+};
+
+export type AdEvent = {
+  id: string;
+  workspaceId: string;
+  provider: "meta" | "google";
+  eventName: string;
+  contactId: string | null;
+  dealId: string | null;
+  value: number;
+  currency: string;
+  status: "queued" | "sent" | "failed" | "not_connected";
+  detail: string;
+  createdAt: string;
+};
+
+export type CallLog = {
+  id: string;
+  workspaceId: string;
+  contactId: string | null;
+  fromNumber: string;
+  status: "missed" | "answered" | "texted";
+  note: string;
+  createdAt: string;
+};
+
+export type MeetingNote = {
+  id: string;
+  workspaceId: string;
+  contactId: string | null;
+  title: string;
+  transcript: string;
+  summary: string;
+  actionItems: string;
+  createdAt: string;
+};
+
+export type ReviewRequest = {
+  id: string;
+  workspaceId: string;
+  contactId: string;
+  status: "queued" | "sent" | "not_connected";
+  body: string;
+  createdAt: string;
+};
+
 export type Database = {
   users: User[];
   workspaces: Workspace[];
@@ -515,6 +603,12 @@ export type Database = {
   webhookDeliveries: WebhookDelivery[];
   quotes: Quote[];
   coachSettings: CoachSettings[];
+  broadcasts: WhatsAppBroadcast[];
+  growthSettings: GrowthSettings[];
+  adEvents: AdEvent[];
+  callLogs: CallLog[];
+  meetingNotes: MeetingNote[];
+  reviewRequests: ReviewRequest[];
   safepayPlans: Partial<Record<PlanTier, string>>;
   safepayEvents: string[];
 };
