@@ -21,6 +21,7 @@ const NAV = [
   { href: "/pipeline", label: "Pipeline" },
   { href: "/tasks", label: "Tasks" },
   { href: "/whatsapp", label: "WhatsApp" },
+  { href: "/growth", label: "Growth" },
   { href: "/team", label: "Team" },
   { href: "/settings", label: "Settings" },
 ];
